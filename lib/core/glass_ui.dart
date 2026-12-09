@@ -1,12 +1,9 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 
 class AzColors {
-  static const Color bgCanvas = Color(0xFFFAFAFC);
+  static const Color bgCanvas = Color(0xFFF8FAFC);
   static const Color surfaceWhite = Color(0xFFFFFFFF);
-  static const Color surfaceSoft = Color(0xFFF8FAFC);
   static const Color saffron = Color(0xFFEA580C);
-  static const Color saffronBright = Color(0xFFFF6B1A);
   static const Color royalPlum = Color(0xFF28183A);
   static const Color gold = Color(0xFFF59E0B);
   static const Color emerald = Color(0xFF16A34A);
@@ -16,51 +13,44 @@ class AzColors {
   static const Color borderLight = Color(0xFFE2E8F0);
 }
 
+String formatExp(dynamic raw) {
+  final s = (raw ?? '5+').toString().trim();
+  if (s.toLowerCase().contains('year') || s.toLowerCase().contains('yr')) {
+    return s.replaceAll(RegExp(r'Years?', caseSensitive: false), 'yrs');
+  }
+  return '$s yrs';
+}
+
+InputDecoration azInputDecoration(String label, {String? hint, String? prefixText, IconData? icon}) {
+  return InputDecoration(
+    labelText: label,
+    hintText: hint,
+    prefixText: prefixText,
+    prefixIcon: icon != null ? Icon(icon, color: AzColors.saffron, size: 19) : null,
+    filled: true,
+    fillColor: const Color(0xFFF8FAFC),
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AzColors.borderLight)),
+    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AzColors.borderLight)),
+    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AzColors.saffron, width: 1.5)),
+  );
+}
+
 class LightAmbientBackground extends StatelessWidget {
   final Widget child;
   const LightAmbientBackground({super.key, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      children: [
-        Container(color: AzColors.bgCanvas),
-        Positioned(
-          top: -70,
-          right: -60,
-          child: Container(
-            width: 240,
-            height: 240,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  const Color(0xFFFFEDD5).withValues(alpha: 0.75),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFFFF), Color(0xFFF8FAFC)],
         ),
-        Positioned(
-          top: 320,
-          left: -80,
-          child: Container(
-            width: 240,
-            height: 240,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [
-                  const Color(0xFFF3E8FF).withValues(alpha: 0.65),
-                  Colors.transparent,
-                ],
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
+      ),
+      child: child,
     );
   }
 }
@@ -79,7 +69,7 @@ class GlassCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding,
-    this.borderRadius = 20,
+    this.borderRadius = 18,
     this.tint,
     this.borderColor,
     this.onTap,
@@ -89,40 +79,26 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bgColor = tint ?? Colors.white;
     final box = Container(
       width: width,
       height: height,
+      padding: padding ?? const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(borderRadius),
-        color: tint != null ? bgColor.withValues(alpha: 0.85) : Colors.white.withValues(alpha: 0.92),
+        color: tint ?? Colors.white,
         border: Border.all(
-          color: borderColor ?? const Color(0xFFE2E8F0).withValues(alpha: 0.85),
+          color: borderColor ?? const Color(0xFFE2E8F0),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.05),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
-          ),
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 1),
+            color: const Color(0xFF0F172A).withValues(alpha: 0.045),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(borderRadius),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Padding(
-            padding: padding ?? const EdgeInsets.all(14),
-            child: child,
-          ),
-        ),
-      ),
+      child: child,
     );
 
     if (onTap == null) return box;
@@ -163,8 +139,8 @@ class SaffronGlowButton extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AzColors.saffron.withValues(alpha: 0.30),
-            blurRadius: 12,
+            color: AzColors.saffron.withValues(alpha: 0.25),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
@@ -190,7 +166,6 @@ class SaffronGlowButton extends StatelessWidget {
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
                     fontSize: fontSize,
-                    letterSpacing: 0.1,
                   ),
                 ),
               ],
@@ -213,7 +188,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -225,22 +200,22 @@ class SectionHeader extends StatelessWidget {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 17.5,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: AzColors.textPrimary,
-                    letterSpacing: -0.35,
+                    letterSpacing: -0.3,
                   ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(subtitle!, style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+                  const SizedBox(height: 1),
+                  Text(subtitle!, style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
                 ],
               ],
             ),
           ),
           if (actionLabel != null && onAction != null)
             GestureDetector(
-              onTap: onAction,
+              onTap: onTapOrNull(onAction),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                 decoration: BoxDecoration(
@@ -258,4 +233,6 @@ class SectionHeader extends StatelessWidget {
       ),
     );
   }
+
+  VoidCallback? onTapOrNull(VoidCallback? fn) => fn;
 }

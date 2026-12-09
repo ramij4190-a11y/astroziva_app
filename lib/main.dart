@@ -41,9 +41,9 @@ class AstroZivaApp extends StatelessWidget {
           secondary: AzColors.royalPlum,
           surface: AzColors.surfaceWhite,
         ),
-        scaffoldBackgroundColor: Colors.transparent,
+        scaffoldBackgroundColor: AzColors.bgCanvas,
         appBarTheme: const AppBarTheme(
-          backgroundColor: Colors.transparent,
+          backgroundColor: Colors.white,
           foregroundColor: AzColors.textPrimary,
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -71,8 +71,7 @@ class AstroZivaApp extends StatelessWidget {
                     borderRadius: BorderRadius.circular(38),
                     border: Border.all(color: const Color(0xFF0F172A), width: 6),
                     boxShadow: [
-                      BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.16), blurRadius: 42, offset: const Offset(0, 18)),
-                      BoxShadow(color: AzColors.saffron.withValues(alpha: 0.08), blurRadius: 28, spreadRadius: 2),
+                      BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.14), blurRadius: 36, offset: const Offset(0, 16)),
                     ],
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -117,85 +116,67 @@ class _MainShellState extends State<MainShell> {
       {'icon': Icons.account_balance_wallet_rounded, 'label': 'Wallet'},
     ];
 
-    return LightAmbientBackground(
-      child: Scaffold(
-        extendBody: true,
-        backgroundColor: Colors.transparent,
-        body: IndexedStack(index: _index, children: screens),
-        bottomNavigationBar: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: Container(
-              height: 64,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0F172A).withValues(alpha: 0.10),
-                    blurRadius: 24,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(26),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(26),
-                      color: Colors.white.withValues(alpha: 0.92),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: List.generate(navItems.length, (i) {
-                        final active = _index == i;
-                        final item = navItems[i];
-                        return Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => _index = i),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeOutCubic,
-                              margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              decoration: active
-                                  ? BoxDecoration(
-                                      borderRadius: BorderRadius.circular(18),
-                                      color: const Color(0xFFFFF7ED),
-                                    )
-                                  : null,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    item['icon'] as IconData,
-                                    size: active ? 22 : 20,
-                                    color: active ? AzColors.saffron : const Color(0xFF64748B),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    item['label'] as String,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                                      color: active ? AzColors.saffron : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ],
-                              ),
+    return Scaffold(
+      backgroundColor: AzColors.bgCanvas,
+      body: IndexedStack(index: _index, children: screens),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: const Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+              blurRadius: 16,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 62,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: List.generate(navItems.length, (i) {
+                final active = _index == i;
+                final item = navItems[i];
+                return Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _index = i),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      curve: Curves.easeOutCubic,
+                      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                      decoration: active
+                          ? BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              color: const Color(0xFFFFF7ED),
+                            )
+                          : null,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            item['icon'] as IconData,
+                            size: active ? 22 : 20,
+                            color: active ? AzColors.saffron : const Color(0xFF64748B),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            item['label'] as String,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                              color: active ? AzColors.saffron : const Color(0xFF64748B),
                             ),
                           ),
-                        );
-                      }),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              }),
             ),
           ),
         ),

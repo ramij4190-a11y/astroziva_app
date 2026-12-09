@@ -49,14 +49,21 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AzColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.90),
-        title: const Text('Wallet & Recharge', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+        backgroundColor: Colors.white,
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
+        title: Row(
+          children: [
+            Image.asset('assets/images/logobanner.png', height: 24, fit: BoxFit.contain),
+            const SizedBox(width: 8),
+            const Text('• Wallet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AzColors.textSecondary)),
+          ],
+        ),
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 105),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
           Container(
             padding: const EdgeInsets.all(20),

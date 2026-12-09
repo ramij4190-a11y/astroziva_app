@@ -54,10 +54,17 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
     final filters = ['All', 'Online Now', 'Vedic', 'Tarot', 'Love', 'Career', 'Business', 'Marriage', 'Vastu'];
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AzColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.90),
-        title: const Text('Verified Astrologers', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+        backgroundColor: Colors.white,
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
+        title: Row(
+          children: [
+            Image.asset('assets/images/logobanner.png', height: 24, fit: BoxFit.contain),
+            const SizedBox(width: 8),
+            const Text('• Astrologers', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AzColors.textSecondary)),
+          ],
+        ),
       ),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
@@ -126,7 +133,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
               Expanded(
                 child: ListView.builder(
                   physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 105),
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
                   itemCount: filtered.length,
                   itemBuilder: (_, i) {
                     final a = filtered[i];
@@ -168,7 +175,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                   const SizedBox(height: 3),
                                   Text((a['designation'] ?? a['specialty'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
                                   const SizedBox(height: 4),
-                                  Text('★ ${a['rating']} (${a['reviews_count']}) • ${a['experience']} yrs • ₹${a['price_per_min']}/min', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.saffron)),
+                                  Text('★ ${a['rating']} (${a['reviews_count']}) • ${formatExp(a['experience'])} • ₹${a['price_per_min']}/min', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.saffron)),
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [

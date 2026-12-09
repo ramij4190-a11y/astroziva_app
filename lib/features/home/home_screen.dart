@@ -118,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       Text((a['designation'] ?? a['specialty'] ?? '').toString(), style: const TextStyle(fontSize: 13, color: AzColors.textSecondary)),
                       const SizedBox(height: 4),
-                      Text('★ ${a['rating']} (${a['reviews_count']} reviews) • ${a['experience']} yrs exp', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.saffron)),
+                      Text('★ ${a['rating']} (${a['reviews_count']} reviews) • ${formatExp(a['experience'])}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.saffron)),
                     ],
                   ),
                 ),
@@ -253,24 +253,12 @@ class _HomeScreenState extends State<HomeScreen> {
     ];
 
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AzColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.90),
+        backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)]),
-              ),
-              child: const Icon(Icons.auto_awesome, color: Colors.white, size: 15),
-            ),
-            const SizedBox(width: 8),
-            const Text('AstroZiva', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19.5, letterSpacing: -0.5, color: AzColors.textPrimary)),
-          ],
-        ),
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
+        title: Image.asset('assets/images/logobanner.png', height: 28, fit: BoxFit.contain),
         actions: [
           GestureDetector(
             onTap: () => widget.onNavigateTab(4),
@@ -318,7 +306,7 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             child: ListView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, 105),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
               children: [
                 // 1. Clean Editorial Search Pill
                 GlassCard(
@@ -452,32 +440,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 22),
 
-                // 4. Talk by Concern (Apple-Style Squircle Icon Grid)
+                // 4. Talk by Concern (Tight Compact Squircle Icon Grid)
                 const SectionHeader(title: 'Guidance by Concern', subtitle: 'Choose what matters most today'),
                 GridView.count(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisCount: 4,
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 0.92,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 1.06,
                   children: concerns.map((c) => GestureDetector(
                     onTap: () => widget.onNavigateTab(1),
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 54,
-                          height: 54,
+                          width: 48,
+                          height: 48,
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: c['bg'] as Color,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.white, width: 2),
-                            boxShadow: [
-                              BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.05), blurRadius: 10, offset: const Offset(0, 4)),
-                            ],
+                            borderRadius: BorderRadius.circular(15),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
                           ),
-                          child: Text(c['emoji'] as String, style: const TextStyle(fontSize: 22)),
+                          child: Text(c['emoji'] as String, style: const TextStyle(fontSize: 21)),
                         ),
                         const SizedBox(height: 5),
                         Text(c['label'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AzColors.textPrimary)),
@@ -485,7 +471,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   )).toList(),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
 
                 // 5. Find the Right Astrologer (Swipeable + Quick Slide Arrows)
                 Row(

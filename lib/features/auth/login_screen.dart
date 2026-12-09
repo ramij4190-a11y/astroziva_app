@@ -75,19 +75,21 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Center(child: Image.asset('assets/images/logobanner.png', height: 32, fit: BoxFit.contain)),
+                const SizedBox(height: 16),
                 const Text('Enter Mobile Number', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
                 const SizedBox(height: 14),
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(prefixText: '+91 ', border: OutlineInputBorder(), hintText: '10-digit mobile number'),
+                  decoration: azInputDecoration('Mobile Number', prefixText: '+91 ', hint: '10-digit mobile number', icon: Icons.phone_android_rounded),
                 ),
                 if (_otpSent) ...[
                   const SizedBox(height: 14),
                   TextField(
                     controller: _otpCtrl,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Enter OTP'),
+                    decoration: azInputDecoration('OTP Code', hint: 'Enter OTP', icon: Icons.lock_outline_rounded),
                   ),
                 ],
                 if (_error != null) ...[

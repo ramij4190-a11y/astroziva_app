@@ -66,10 +66,17 @@ class _MallScreenState extends State<MallScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AzColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.90),
-        title: const Text('AstroZiva Mall', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+        backgroundColor: Colors.white,
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
+        title: Row(
+          children: [
+            Image.asset('assets/images/logobanner.png', height: 24, fit: BoxFit.contain),
+            const SizedBox(width: 8),
+            const Text('• Mall', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AzColors.textSecondary)),
+          ],
+        ),
       ),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
@@ -106,7 +113,7 @@ class _MallScreenState extends State<MallScreen> {
                     ? const Center(child: Text('No AstroZiva Mall products found.', style: TextStyle(color: AzColors.textSecondary)))
                     : GridView.builder(
                         physics: const BouncingScrollPhysics(),
-                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 105),
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,

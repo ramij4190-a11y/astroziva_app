@@ -41,18 +41,25 @@ class _KundliScreenState extends State<KundliScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.transparent,
+      backgroundColor: AzColors.bgCanvas,
       appBar: AppBar(
-        backgroundColor: Colors.white.withValues(alpha: 0.90),
-        title: const Text('Free Kundli & Tools', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+        backgroundColor: Colors.white,
+        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
+        title: Row(
+          children: [
+            Image.asset('assets/images/logobanner.png', height: 24, fit: BoxFit.contain),
+            const SizedBox(width: 8),
+            const Text('• Free Tools', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AzColors.textSecondary)),
+          ],
+        ),
       ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 105),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
         children: [
           const SectionHeader(title: 'All 8 Free Astrology Tools'),
           SizedBox(
-            height: 92,
+            height: 86,
             child: ListView.separated(
               physics: const BouncingScrollPhysics(),
               scrollDirection: Axis.horizontal,
@@ -62,44 +69,44 @@ class _KundliScreenState extends State<KundliScreen> {
                 final t = _tools[i];
                 final active = t['title'] == _activeTool;
                 return GlassCard(
-                  width: 142,
+                  width: 138,
                   borderRadius: 16,
                   tint: active ? const Color(0xFFFFF7ED) : Colors.white,
                   borderColor: active ? AzColors.saffron : const Color(0xFFE2E8F0),
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(10),
                   onTap: () => setState(() { _activeTool = t['title']!; _result = null; }),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(t['icon']!, style: const TextStyle(fontSize: 20)),
-                      const SizedBox(height: 6),
-                      Text(t['title']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: active ? AzColors.saffron : AzColors.textPrimary)),
+                      Text(t['icon']!, style: const TextStyle(fontSize: 19)),
+                      const SizedBox(height: 5),
+                      Text(t['title']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: active ? AzColors.saffron : AzColors.textPrimary)),
                     ],
                   ),
                 );
               },
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           GlassCard(
             borderRadius: 20,
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(_activeTool, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                Text(_activeTool, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                const SizedBox(height: 12),
+                TextField(controller: _nameCtrl, decoration: azInputDecoration('Full Name', icon: Icons.person_outline)),
+                const SizedBox(height: 10),
+                TextField(controller: _dobCtrl, decoration: azInputDecoration('Date of Birth (YYYY-MM-DD)', icon: Icons.calendar_today_outlined)),
+                const SizedBox(height: 10),
+                TextField(controller: _placeCtrl, decoration: azInputDecoration('Birth Place (City, India)', icon: Icons.location_on_outlined)),
                 const SizedBox(height: 14),
-                TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder())),
-                const SizedBox(height: 12),
-                TextField(controller: _dobCtrl, decoration: const InputDecoration(labelText: 'Date of Birth (YYYY-MM-DD)', border: OutlineInputBorder())),
-                const SizedBox(height: 12),
-                TextField(controller: _placeCtrl, decoration: const InputDecoration(labelText: 'Birth Place (City, India)', border: OutlineInputBorder())),
-                const SizedBox(height: 16),
                 SaffronGlowButton(
                   label: 'Generate $_activeTool  →',
                   onTap: _calculate,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
                 if (_result != null) ...[
                   const SizedBox(height: 16),
