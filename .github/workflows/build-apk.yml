@@ -58,7 +58,18 @@ jobs:
           fi
 
       - name: Build release Android APK
-        run: flutter build apk --release
+        run: |
+          set -o pipefail
+          flutter build apk --release 2>&1 | tee apk-build.log
+
+      - name: Upload build failure log if compilation failed
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ci-build-log
+          name: CI Build Diagnostic Log
+          files: apk-build.log
+          prerelease: true
 
       - name: Rename release APK
         run: cp build/app/outputs/flutter-apk/app-release.apk AstroZiva-v1.0.0.apk
