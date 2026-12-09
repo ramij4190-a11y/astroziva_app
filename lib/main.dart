@@ -33,13 +33,13 @@ class AstroZivaApp extends StatelessWidget {
       scrollBehavior: AppScrollBehavior(),
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         colorScheme: ColorScheme.fromSeed(
           seedColor: AzColors.saffron,
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
           primary: AzColors.saffron,
-          secondary: AzColors.gold,
-          surface: const Color(0xFF150E26),
+          secondary: AzColors.royalPlum,
+          surface: AzColors.surfaceWhite,
         ),
         scaffoldBackgroundColor: Colors.transparent,
         appBarTheme: const AppBarTheme(
@@ -57,21 +57,22 @@ class AstroZivaApp extends StatelessWidget {
                 decoration: const BoxDecoration(
                   gradient: RadialGradient(
                     center: Alignment.center,
-                    radius: 1.2,
-                    colors: [Color(0xFF1E1338), Color(0xFF06040C)],
+                    radius: 1.15,
+                    colors: [Color(0xFFFFFFFF), Color(0xFFE2E8F0)],
                   ),
                 ),
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Container(
-                  width: 416,
+                  width: 414,
                   height: constraints.maxHeight - 32,
                   decoration: BoxDecoration(
+                    color: AzColors.bgCanvas,
                     borderRadius: BorderRadius.circular(38),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.16), width: 4),
+                    border: Border.all(color: const Color(0xFF0F172A), width: 6),
                     boxShadow: [
-                      BoxShadow(color: AzColors.saffron.withValues(alpha: 0.18), blurRadius: 48, spreadRadius: 2),
-                      const BoxShadow(color: Colors.black87, blurRadius: 40, spreadRadius: 8),
+                      BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.16), blurRadius: 42, offset: const Offset(0, 18)),
+                      BoxShadow(color: AzColors.saffron.withValues(alpha: 0.08), blurRadius: 28, spreadRadius: 2),
                     ],
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -108,7 +109,7 @@ class _MainShellState extends State<MainShell> {
       const WalletScreen(),
     ];
 
-    final navItems = const [
+    const navItems = [
       {'icon': Icons.home_rounded, 'label': 'Home'},
       {'icon': Icons.people_alt_rounded, 'label': 'Astros'},
       {'icon': Icons.shopping_bag_rounded, 'label': 'Mall'},
@@ -116,7 +117,7 @@ class _MainShellState extends State<MainShell> {
       {'icon': Icons.account_balance_wallet_rounded, 'label': 'Wallet'},
     ];
 
-    return CosmicBackground(
+    return LightAmbientBackground(
       child: Scaffold(
         extendBody: true,
         backgroundColor: Colors.transparent,
@@ -124,75 +125,74 @@ class _MainShellState extends State<MainShell> {
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(26),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  height: 66,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(26),
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        const Color(0xFF1F1638).withValues(alpha: 0.85),
-                        const Color(0xFF0E091B).withValues(alpha: 0.90),
-                      ],
-                    ),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
-                    boxShadow: [
-                      BoxShadow(color: Colors.black.withValues(alpha: 0.45), blurRadius: 20, offset: const Offset(0, 8)),
-                    ],
+            child: Container(
+              height: 64,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0F172A).withValues(alpha: 0.10),
+                    blurRadius: 24,
+                    offset: const Offset(0, 8),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: List.generate(navItems.length, (i) {
-                      final active = _index == i;
-                      final item = navItems[i];
-                      return Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => setState(() => _index = i),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            decoration: active
-                                ? BoxDecoration(
-                                    borderRadius: BorderRadius.circular(18),
-                                    gradient: LinearGradient(
-                                      colors: [
-                                        AzColors.saffron.withValues(alpha: 0.28),
-                                        AzColors.amber.withValues(alpha: 0.12),
-                                      ],
-                                    ),
-                                  )
-                                : null,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  item['icon'] as IconData,
-                                  size: active ? 23 : 21,
-                                  color: active ? AzColors.amber : AzColors.textMuted,
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  item['label'] as String,
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: active ? FontWeight.w800 : FontWeight.w500,
-                                    color: active ? AzColors.textPrimary : AzColors.textMuted,
+                ],
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(26),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      color: Colors.white.withValues(alpha: 0.92),
+                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: List.generate(navItems.length, (i) {
+                        final active = _index == i;
+                        final item = navItems[i];
+                        return Expanded(
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => _index = i),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOutCubic,
+                              margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              decoration: active
+                                  ? BoxDecoration(
+                                      borderRadius: BorderRadius.circular(18),
+                                      color: const Color(0xFFFFF7ED),
+                                    )
+                                  : null,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    item['icon'] as IconData,
+                                    size: active ? 22 : 20,
+                                    color: active ? AzColors.saffron : const Color(0xFF64748B),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    item['label'] as String,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                                      color: active ? AzColors.saffron : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      );
-                    }),
+                        );
+                      }),
+                    ),
                   ),
                 ),
               ),

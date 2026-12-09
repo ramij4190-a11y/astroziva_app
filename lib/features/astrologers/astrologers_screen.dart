@@ -23,7 +23,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   void _openConsultSheet(Map<String, dynamic> a, String mode) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF171029),
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => Padding(
         padding: const EdgeInsets.all(20),
@@ -33,7 +33,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
           children: [
             Text('$mode with ${a['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
             const SizedBox(height: 6),
-            Text('${a['designation'] ?? a['specialty']} • ₹${a['price_per_min']}/min', style: const TextStyle(color: AzColors.amber, fontWeight: FontWeight.w700)),
+            Text('${a['designation'] ?? a['specialty']} • ₹${a['price_per_min']}/min', style: const TextStyle(color: AzColors.saffron, fontWeight: FontWeight.w700)),
             const SizedBox(height: 16),
             SaffronGlowButton(
               icon: mode == 'Chat' ? Icons.chat_bubble_outline : Icons.call,
@@ -55,7 +55,10 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Verified Astrologers', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        backgroundColor: Colors.white.withValues(alpha: 0.90),
+        title: const Text('Verified Astrologers', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+      ),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
         builder: (context, snap) {
@@ -85,7 +88,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                     style: const TextStyle(color: AzColors.textPrimary),
                     decoration: const InputDecoration(
                       border: InputBorder.none,
-                      prefixIcon: Icon(Icons.search, color: AzColors.amber),
+                      prefixIcon: Icon(Icons.search, color: AzColors.saffron),
                       hintText: 'Search by astrologer name or skill...',
                       hintStyle: TextStyle(color: AzColors.textMuted),
                     ),
@@ -109,11 +112,11 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999),
-                          gradient: active ? const LinearGradient(colors: [Color(0xFFFF6B1A), Color(0xFFF59E0B)]) : null,
-                          color: active ? null : Colors.white.withValues(alpha: 0.08),
-                          border: Border.all(color: active ? Colors.transparent : Colors.white.withValues(alpha: 0.16)),
+                          gradient: active ? const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)]) : null,
+                          color: active ? null : Colors.white,
+                          border: Border.all(color: active ? Colors.transparent : const Color(0xFFE2E8F0)),
                         ),
-                        child: Text(f, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: active ? Colors.white : AzColors.textMuted)),
+                        child: Text(f, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: active ? Colors.white : AzColors.textSecondary)),
                       ),
                     );
                   },
@@ -138,10 +141,10 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                             ClipOval(
                               child: Image.network(
                                 (a['image'] ?? '').toString(),
-                                width: 60,
-                                height: 60,
+                                width: 62,
+                                height: 62,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => const CircleAvatar(radius: 30, backgroundColor: Color(0xFF28183A), child: Icon(Icons.person, color: AzColors.amber)),
+                                errorBuilder: (_, __, ___) => const CircleAvatar(radius: 31, backgroundColor: Color(0xFFFFF7ED), child: Icon(Icons.person, color: AzColors.saffron)),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -155,17 +158,17 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: online ? AzColors.emerald.withValues(alpha: 0.2) : Colors.white10,
+                                          color: online ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
                                           borderRadius: BorderRadius.circular(999),
                                         ),
-                                        child: Text(online ? 'Online' : 'Booking', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: online ? AzColors.emerald : AzColors.textMuted)),
+                                        child: Text(online ? '● Online' : 'Booking', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: online ? AzColors.emerald : AzColors.textSecondary)),
                                       ),
                                     ],
                                   ),
                                   const SizedBox(height: 3),
-                                  Text((a['designation'] ?? a['specialty'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AzColors.textMuted)),
+                                  Text((a['designation'] ?? a['specialty'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
                                   const SizedBox(height: 4),
-                                  Text('★ ${a['rating']} (${a['reviews_count']}) • ${a['experience']} yrs • ₹${a['price_per_min']}/min', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.amber)),
+                                  Text('★ ${a['rating']} (${a['reviews_count']}) • ${a['experience']} yrs • ₹${a['price_per_min']}/min', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.saffron)),
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [
@@ -173,8 +176,8 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                         child: OutlinedButton(
                                           onPressed: () => _openConsultSheet(a, 'Chat'),
                                           style: OutlinedButton.styleFrom(
-                                            foregroundColor: AzColors.amber,
-                                            side: const BorderSide(color: AzColors.amber),
+                                            foregroundColor: AzColors.saffron,
+                                            side: const BorderSide(color: AzColors.saffron),
                                             shape: const StadiumBorder(),
                                           ),
                                           child: const Text('Chat', style: TextStyle(fontWeight: FontWeight.w700)),

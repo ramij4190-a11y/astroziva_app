@@ -50,27 +50,33 @@ class _WalletScreenState extends State<WalletScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Wallet & Recharge', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        backgroundColor: Colors.white.withValues(alpha: 0.90),
+        title: const Text('Wallet & Recharge', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+      ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 105),
         children: [
-          GlassCard(
-            borderRadius: 22,
-            tint: const Color(0xFF8B5CF6),
+          Container(
             padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(colors: [Color(0xFF28183A), Color(0xFF4C1D95)]),
+              boxShadow: [BoxShadow(color: const Color(0xFF28183A).withValues(alpha: 0.2), blurRadius: 18, offset: const Offset(0, 8))],
+            ),
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Available Balance', style: TextStyle(fontSize: 12.5, color: AzColors.textMuted)),
+                Text('Available Balance', style: TextStyle(fontSize: 12.5, color: Colors.white70)),
                 SizedBox(height: 6),
-                Text('₹250.00', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AzColors.gold)),
+                Text('₹250.00', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Color(0xFFFACC15))),
                 SizedBox(height: 4),
-                Text('Use for instant Chat, Call & Ask Pandit Ji questions', style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1))),
+                Text('Use for instant Chat, Call & Ask Pandit Ji questions', style: TextStyle(fontSize: 11.5, color: Colors.white70)),
               ],
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           const SectionHeader(title: 'Select Recharge Pack'),
           Wrap(
             spacing: 10,
@@ -83,9 +89,9 @@ class _WalletScreenState extends State<WalletScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    gradient: selected ? const LinearGradient(colors: [Color(0xFFFF6B1A), Color(0xFFF59E0B)]) : null,
-                    color: selected ? null : Colors.white.withValues(alpha: 0.08),
-                    border: Border.all(color: selected ? Colors.transparent : Colors.white.withValues(alpha: 0.16)),
+                    gradient: selected ? const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)]) : null,
+                    color: selected ? null : Colors.white,
+                    border: Border.all(color: selected ? Colors.transparent : const Color(0xFFE2E8F0)),
                   ),
                   child: Text('₹$amt', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: selected ? Colors.white : AzColors.textPrimary)),
                 ),

@@ -25,7 +25,7 @@ class _MallScreenState extends State<MallScreen> {
     final compare = (p['compare_price'] ?? '').toString();
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF171029),
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => Padding(
         padding: const EdgeInsets.all(20),
@@ -35,14 +35,14 @@ class _MallScreenState extends State<MallScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Image.network(imgUrl, height: 180, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(height: 120, child: Icon(Icons.diamond, size: 48, color: AzColors.amber))),
+              child: Image.network(imgUrl, height: 185, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(height: 120, child: Icon(Icons.diamond, size: 48, color: AzColors.saffron))),
             ),
             const SizedBox(height: 14),
             Text((p['title'] ?? '').toString(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
             const SizedBox(height: 8),
             Row(
               children: [
-                Text(price, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AzColors.amber)),
+                Text(price, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AzColors.saffron)),
                 if (compare.isNotEmpty) ...[
                   const SizedBox(width: 10),
                   Text(compare, style: const TextStyle(fontSize: 14, color: AzColors.textMuted, decoration: TextDecoration.lineThrough)),
@@ -67,7 +67,10 @@ class _MallScreenState extends State<MallScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('AstroZiva Mall', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        backgroundColor: Colors.white.withValues(alpha: 0.90),
+        title: const Text('AstroZiva Mall', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+      ),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
         builder: (context, snap) {
@@ -91,7 +94,7 @@ class _MallScreenState extends State<MallScreen> {
                     style: const TextStyle(color: AzColors.textPrimary),
                     decoration: const InputDecoration(
                       border: InputBorder.none,
-                      prefixIcon: Icon(Icons.search, color: AzColors.amber),
+                      prefixIcon: Icon(Icons.search, color: AzColors.saffron),
                       hintText: 'Search Gemstones, Rudraksha, Yantras...',
                       hintStyle: TextStyle(color: AzColors.textMuted),
                     ),
@@ -100,7 +103,7 @@ class _MallScreenState extends State<MallScreen> {
               ),
               Expanded(
                 child: products.isEmpty
-                    ? const Center(child: Text('No AstroZiva Mall products found.', style: TextStyle(color: AzColors.textMuted)))
+                    ? const Center(child: Text('No AstroZiva Mall products found.', style: TextStyle(color: AzColors.textSecondary)))
                     : GridView.builder(
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(14, 4, 14, 105),
@@ -127,8 +130,8 @@ class _MallScreenState extends State<MallScreen> {
                                   child: ClipRRect(
                                     borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                                     child: imgUrl.isNotEmpty
-                                        ? Image.network(imgUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.diamond, size: 42, color: AzColors.amber))
-                                        : const Icon(Icons.diamond, size: 42, color: AzColors.amber),
+                                        ? Image.network(imgUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.diamond, size: 42, color: AzColors.saffron))
+                                        : const Icon(Icons.diamond, size: 42, color: AzColors.saffron),
                                   ),
                                 ),
                                 Padding(
@@ -145,7 +148,7 @@ class _MallScreenState extends State<MallScreen> {
                                             Text(compare, style: const TextStyle(fontSize: 11, color: AzColors.textMuted, decoration: TextDecoration.lineThrough)),
                                             const SizedBox(width: 6),
                                           ],
-                                          Text(price, style: const TextStyle(color: AzColors.amber, fontWeight: FontWeight.w800, fontSize: 14)),
+                                          Text(price, style: const TextStyle(color: AzColors.saffron, fontWeight: FontWeight.w800, fontSize: 14)),
                                         ],
                                       ),
                                     ],

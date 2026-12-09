@@ -59,10 +59,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return CosmicBackground(
+    return LightAmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(title: const Text('Login to AstroZiva', style: TextStyle(fontWeight: FontWeight.w800))),
+        appBar: AppBar(
+          backgroundColor: Colors.white.withValues(alpha: 0.90),
+          title: const Text('Login to AstroZiva', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+        ),
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: GlassCard(
@@ -77,7 +80,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  style: const TextStyle(color: AzColors.textPrimary),
                   decoration: const InputDecoration(prefixText: '+91 ', border: OutlineInputBorder(), hintText: '10-digit mobile number'),
                 ),
                 if (_otpSent) ...[
@@ -85,7 +87,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextField(
                     controller: _otpCtrl,
                     keyboardType: TextInputType.number,
-                    style: const TextStyle(color: AzColors.textPrimary),
                     decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Enter OTP'),
                   ),
                 ],

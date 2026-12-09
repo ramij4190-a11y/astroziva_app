@@ -16,14 +16,14 @@ class _KundliScreenState extends State<KundliScreen> {
   String _activeTool = 'Free Janam Kundli';
 
   final List<Map<String, String>> _tools = const [
-    {'title': 'Free Janam Kundli', 'icon': '📜', 'desc': 'Lagna, Moon Sign, Nakshatra & Doshas'},
-    {'title': 'Kundli Matching', 'icon': '❤️', 'desc': '36-Point Ashta Koota Guna Milan'},
-    {'title': 'Moon Sign (Rashi)', 'icon': '🌙', 'desc': 'Instant Chandra Rashi Calculator'},
-    {'title': 'Shani Sade Sati', 'icon': '🪐', 'desc': 'Check Saturn 7.5-yr Transit Phase'},
-    {'title': 'Baby Names', 'icon': '👶', 'desc': 'Nakshatra & Rashi Akshara Names'},
-    {'title': 'Numerology', 'icon': '🔢', 'desc': 'Mulank & Bhagyank by DOB'},
-    {'title': 'Lucky Color', 'icon': '🎨', 'desc': 'Best Planetary Colors for You'},
-    {'title': 'Love / FLAMES', 'icon': '💘', 'desc': 'Name Compatibility Check'},
+    {'title': 'Free Janam Kundli', 'icon': '📜'},
+    {'title': 'Kundli Matching', 'icon': '❤️'},
+    {'title': 'Moon Sign (Rashi)', 'icon': '🌙'},
+    {'title': 'Shani Sade Sati', 'icon': '🪐'},
+    {'title': 'Baby Names', 'icon': '👶'},
+    {'title': 'Numerology', 'icon': '🔢'},
+    {'title': 'Lucky Color', 'icon': '🎨'},
+    {'title': 'Love / FLAMES', 'icon': '💘'},
   ];
 
   void _calculate() {
@@ -42,7 +42,10 @@ class _KundliScreenState extends State<KundliScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(title: const Text('Free Kundli & Tools', style: TextStyle(fontWeight: FontWeight.w800))),
+      appBar: AppBar(
+        backgroundColor: Colors.white.withValues(alpha: 0.90),
+        title: const Text('Free Kundli & Tools', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+      ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 105),
@@ -61,7 +64,8 @@ class _KundliScreenState extends State<KundliScreen> {
                 return GlassCard(
                   width: 142,
                   borderRadius: 16,
-                  tint: active ? AzColors.saffron : Colors.white,
+                  tint: active ? const Color(0xFFFFF7ED) : Colors.white,
+                  borderColor: active ? AzColors.saffron : const Color(0xFFE2E8F0),
                   padding: const EdgeInsets.all(12),
                   onTap: () => setState(() { _activeTool = t['title']!; _result = null; }),
                   child: Column(
@@ -70,7 +74,7 @@ class _KundliScreenState extends State<KundliScreen> {
                     children: [
                       Text(t['icon']!, style: const TextStyle(fontSize: 20)),
                       const SizedBox(height: 6),
-                      Text(t['title']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: active ? AzColors.gold : AzColors.textPrimary)),
+                      Text(t['title']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: active ? AzColors.saffron : AzColors.textPrimary)),
                     ],
                   ),
                 );
@@ -86,11 +90,11 @@ class _KundliScreenState extends State<KundliScreen> {
               children: [
                 Text(_activeTool, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
                 const SizedBox(height: 14),
-                TextField(controller: _nameCtrl, style: const TextStyle(color: AzColors.textPrimary), decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder())),
+                TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder())),
                 const SizedBox(height: 12),
-                TextField(controller: _dobCtrl, style: const TextStyle(color: AzColors.textPrimary), decoration: const InputDecoration(labelText: 'Date of Birth (YYYY-MM-DD)', border: OutlineInputBorder())),
+                TextField(controller: _dobCtrl, decoration: const InputDecoration(labelText: 'Date of Birth (YYYY-MM-DD)', border: OutlineInputBorder())),
                 const SizedBox(height: 12),
-                TextField(controller: _placeCtrl, style: const TextStyle(color: AzColors.textPrimary), decoration: const InputDecoration(labelText: 'Birth Place (City, India)', border: OutlineInputBorder())),
+                TextField(controller: _placeCtrl, decoration: const InputDecoration(labelText: 'Birth Place (City, India)', border: OutlineInputBorder())),
                 const SizedBox(height: 16),
                 SaffronGlowButton(
                   label: 'Generate $_activeTool  →',
@@ -99,10 +103,9 @@ class _KundliScreenState extends State<KundliScreen> {
                 ),
                 if (_result != null) ...[
                   const SizedBox(height: 16),
-                  GlassCard(
-                    borderRadius: 14,
-                    tint: AzColors.gold,
+                  Container(
                     padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFFED7AA))),
                     child: Text(_result!, style: const TextStyle(fontSize: 13, height: 1.55, color: AzColors.textPrimary)),
                   ),
                 ],
