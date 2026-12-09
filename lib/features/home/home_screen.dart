@@ -16,7 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _future = SyncRepository.fetchHome();
+    _future = SyncRepository.fetchHome(forceRefresh: true);
   }
 
   void _showNotifications() {
@@ -35,14 +35,123 @@ class _HomeScreenState extends State<HomeScreen> {
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.auto_awesome, color: Color(0xFFEA580C)),
               title: Text('Welcome to AstroZiva App', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Your first Kundli & Tarot guidance awaits!'),
+              subtitle: Text('Your first Kundli & Vedic guidance awaits!'),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: Icon(Icons.verified, color: Color(0xFF16A34A)),
               title: Text('Verified Astrologers Online', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('Instant Chat & Voice Call starting at ₹19/min.'),
+              subtitle: Text('Instant Chat & Voice Call starting at ₹15/min.'),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openAstroDetail(Map<String, dynamic> a) {
+    final online = a['is_online'] == true;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ClipOval(
+                  child: Image.network(
+                    (a['image'] ?? '').toString(),
+                    width: 68,
+                    height: 68,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => const CircleAvatar(radius: 34, backgroundColor: Color(0xFFFFF7ED), child: Icon(Icons.person, color: Color(0xFFEA580C), size: 32)),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text((a['name'] ?? '').toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                      Text((a['designation'] ?? a['specialty'] ?? '').toString(), style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                      const SizedBox(height: 4),
+                      Text('★ ${a['rating']} (${a['reviews_count']} reviews) • ${a['experience']} yrs exp', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFEA580C))),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text('Languages: ${a['languages'] ?? 'Hindi, English'}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Color(0xFF334155))),
+            const SizedBox(height: 6),
+            Text('Slots: ${a['available_slots'] ?? '11 AM - 6 PM'}', style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+            const SizedBox(height: 10),
+            Text((a['bio'] ?? '').toString(), maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF475569))),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Starting Chat with ${a['name']} (₹${a['price_per_min']}/min)...')));
+                    },
+                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                    label: Text('Chat ₹${a['price_per_min']}/m'),
+                    style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFEA580C), side: const BorderSide(color: Color(0xFFEA580C)), padding: const EdgeInsets.symmetric(vertical: 12)),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Booking Session with ${a['name']} (${online ? 'Online' : 'Slot Booking'})...')));
+                    },
+                    icon: const Icon(Icons.calendar_month, size: 18),
+                    label: const Text('Book Session'),
+                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12)),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openPackageSheet(Map<String, dynamic> pkg) {
+    final qs = pkg['questions'] is List ? pkg['questions'] as List : [];
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${pkg['icon'] ?? '✨'} ${pkg['title'] ?? ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            if (qs.isEmpty)
+              const Text('Select a question and get a personalized Vedic answer from our Acharyas.', style: TextStyle(color: Color(0xFF475569)))
+            else
+              ...qs.map((q) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    title: Text((q['text'] ?? '').toString(), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    trailing: Text('₹${q['price'] ?? pkg['price'] ?? 99}', style: const TextStyle(color: Color(0xFFEA580C), fontWeight: FontWeight.w800, fontSize: 13)),
+                    onTap: () {
+                      Navigator.pop(context);
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Selected question for ₹${q['price'] ?? pkg['price'] ?? 99}')));
+                    },
+                  )),
           ],
         ),
       ),
@@ -51,13 +160,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final concerns = [
-      '❤️ Love', '💍 Marriage', '💼 Career', '💰 Wealth', '🏠 Vastu', '🌿 Health', '📚 Education', '⚖️ Legal'
-    ];
-    final tools = [
-      '📜 Janam Kundli', '❤️ Kundli Matching', '🌙 Moon Sign', '🪐 Sade Sati',
-      '👶 Baby Names', '🔢 Numerology', '🎨 Lucky Color', '💘 Love / FLAMES'
-    ];
+    final concerns = ['❤️ Love', '💍 Marriage', '💼 Career', '💰 Wealth', '🏠 Vastu', '🌿 Health', '📚 Education', '⚖️ Legal'];
+    final tools = ['📜 Janam Kundli', '❤️ Kundli Matching', '🌙 Moon Sign', '🪐 Sade Sati', '👶 Baby Names', '🔢 Numerology', '🎨 Lucky Color', '💘 Love / FLAMES'];
     final reviews = [
       {'name': 'Ananya S., Delhi', 'text': 'Exact marriage timeline prediction! Very compassionate Vedic guidance.'},
       {'name': 'Rohit K., Mumbai', 'text': 'Cleared my career confusion within 15 minutes of chat.'},
@@ -143,13 +247,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 4. Find the Right Astrologer (Live MySQL)
+                // 4. Find the Right Astrologer (Live MySQL + Real Images + Exact ₹/min)
                 _SectionHead(title: 'Find the Right Astrologer', actionLabel: 'View All', onAction: () => widget.onNavigateTab(1)),
                 if (snap.connectionState == ConnectionState.waiting && data.astrologers.isEmpty)
                   const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
                 else
                   SizedBox(
-                    height: 185,
+                    height: 205,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: data.astrologers.length,
@@ -157,33 +261,60 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemBuilder: (_, i) {
                         final a = data.astrologers[i];
                         final online = a['is_online'] == true;
-                        return Container(
-                          width: 165,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              CircleAvatar(radius: 26, backgroundColor: const Color(0xFFFFF7ED), backgroundImage: NetworkImage((a['image'] ?? '').toString())),
-                              Text((a['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
-                              Text((a['specialty'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.circle, size: 8, color: online ? const Color(0xFF16A34A) : Colors.grey),
-                                  const SizedBox(width: 4),
-                                  Text('₹${a['price_per_min']}/m • ★${a['rating']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFEA580C))),
-                                ],
-                              ),
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed: () => widget.onNavigateTab(1),
-                                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEA580C), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 4), minimumSize: const Size(0, 30)),
-                                  child: const Text('Chat', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        return GestureDetector(
+                          onTap: () => _openAstroDetail(a),
+                          child: Container(
+                            width: 168,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Stack(
+                                  children: [
+                                    ClipOval(
+                                      child: Image.network(
+                                        (a['image'] ?? '').toString(),
+                                        width: 56,
+                                        height: 56,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => const CircleAvatar(radius: 28, backgroundColor: Color(0xFFFFF7ED), child: Icon(Icons.person, color: Color(0xFFEA580C))),
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 0,
+                                      bottom: 0,
+                                      child: Container(
+                                        width: 12,
+                                        height: 12,
+                                        decoration: BoxDecoration(
+                                          color: online ? const Color(0xFF16A34A) : Colors.grey,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(color: Colors.white, width: 2),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ),
-                            ],
+                                Text((a['name'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
+                                Text((a['designation'] ?? a['specialty'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text('★ ${a['rating']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                                    Text('₹${a['price_per_min']}/min', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFEA580C))),
+                                  ],
+                                ),
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed: () => _openAstroDetail(a),
+                                    style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEA580C), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 4), minimumSize: const Size(0, 30)),
+                                    child: const Text('Chat / View', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -191,33 +322,46 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 const SizedBox(height: 20),
 
-                // 5. Got a Question?
+                // 5. Got a Question? (Clean Emoji + Right-Aligned Price)
                 if (data.questionPackages.isNotEmpty) ...[
                   const _SectionHead(title: 'Got a Question? Let the Stars Answer.'),
                   SizedBox(
-                    height: 92,
+                    height: 108,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: data.questionPackages.length,
                       separatorBuilder: (_, __) => const SizedBox(width: 10),
                       itemBuilder: (_, i) {
                         final p = data.questionPackages[i];
-                        return Container(
-                          width: 175,
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)]),
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFFED7AA)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('${p['icon'] ?? '✨'} ${p['title'] ?? ''}', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF9A3412))),
-                              const SizedBox(height: 4),
-                              const Text('Ask Pandit Ji →', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFEA580C))),
-                            ],
+                        return GestureDetector(
+                          onTap: () => _openPackageSheet(p),
+                          child: Container(
+                            width: 195,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)]),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFFED7AA)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text((p['icon'] ?? '✨').toString(), style: const TextStyle(fontSize: 20)),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                      decoration: BoxDecoration(color: const Color(0xFFEA580C), borderRadius: BorderRadius.circular(999)),
+                                      child: Text('₹${p['price'] ?? 99}', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                                    ),
+                                  ],
+                                ),
+                                Text((p['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFF9A3412))),
+                                const Text('Ask Pandit Ji →', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFFEA580C))),
+                              ],
+                            ),
                           ),
                         );
                       },
@@ -226,11 +370,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 20),
                 ],
 
-                // 6. AstroZiva Mall (Live Shopify Cache)
+                // 6. AstroZiva Mall (Right-Aligned Price + Proxy Images)
                 if (data.mallProducts.isNotEmpty) ...[
                   _SectionHead(title: 'AstroZiva Mall', actionLabel: 'Shop All', onAction: () => widget.onNavigateTab(2)),
                   SizedBox(
-                    height: 175,
+                    height: 185,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: data.mallProducts.length,
@@ -244,7 +388,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         return GestureDetector(
                           onTap: () => widget.onNavigateTab(2),
                           child: Container(
-                            width: 140,
+                            width: 150,
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,8 +397,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: ClipRRect(
                                     borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
                                     child: imgUrl.isNotEmpty
-                                        ? Image.network(imgUrl, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.diamond, color: Color(0xFFEA580C))))
-                                        : const Center(child: Icon(Icons.diamond, color: Color(0xFFEA580C))),
+                                        ? Image.network(imgUrl, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.diamond, color: Color(0xFFEA580C), size: 32)))
+                                        : const Center(child: Icon(Icons.diamond, color: Color(0xFFEA580C), size: 32)),
                                   ),
                                 ),
                                 Padding(
@@ -262,8 +406,12 @@ class _HomeScreenState extends State<HomeScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text((mp['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
-                                      Text('₹$price', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: Color(0xFFEA580C))),
+                                      Text((mp['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5)),
+                                      const SizedBox(height: 4),
+                                      Align(
+                                        alignment: Alignment.centerRight,
+                                        child: Text('₹$price', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Color(0xFFEA580C))),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -301,7 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (data.mandirs.isNotEmpty) ...[
                   const _SectionHead(title: 'Explore Sacred Mandirs'),
                   SizedBox(
-                    height: 150,
+                    height: 155,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       itemCount: data.mandirs.length,
@@ -317,7 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               Expanded(
                                 child: ClipRRect(
                                   borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
-                                  child: Image.network((m['image'] ?? '').toString(), width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.temple_hindu, color: Color(0xFFEA580C)))),
+                                  child: Image.network((m['image'] ?? '').toString(), width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.temple_hindu, color: Color(0xFFEA580C), size: 32))),
                                 ),
                               ),
                               Padding(
@@ -348,7 +496,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFE2E8F0))),
                     child: Row(
                       children: [
-                        const Icon(Icons.article_outlined, color: Color(0xFFEA580C), size: 22),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network((b['image'] ?? '').toString(), width: 48, height: 48, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.article_outlined, color: Color(0xFFEA580C), size: 28)),
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(

@@ -125,10 +125,14 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                       ),
                       child: Row(
                         children: [
-                          CircleAvatar(
-                            radius: 28,
-                            backgroundColor: const Color(0xFFFFF7ED),
-                            backgroundImage: NetworkImage((a['image'] ?? '').toString()),
+                          ClipOval(
+                            child: Image.network(
+                              (a['image'] ?? '').toString(),
+                              width: 56,
+                              height: 56,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const CircleAvatar(radius: 28, backgroundColor: Color(0xFFFFF7ED), child: Icon(Icons.person, color: Color(0xFFEA580C))),
+                            ),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
