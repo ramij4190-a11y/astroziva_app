@@ -7,9 +7,23 @@
 -keep class io.flutter.plugins.** { *; }
 -keep class com.astroziva.app.** { *; }
 
-# Keep flutter_secure_storage + Jetpack Security Crypto + Google Tink
+# Keep all FlutterPlugin implementations
+-if class * implements io.flutter.embedding.engine.plugins.FlutterPlugin
+-keep,allowshrinking,allowobfuscation class <1>
+
+# Suppress missing deferred-component Play Core references in Flutter embedding
+-dontwarn com.google.android.play.core.splitcompat.**
+-dontwarn com.google.android.play.core.splitinstall.**
+-dontwarn com.google.android.play.core.tasks.**
+-dontwarn io.flutter.embedding.android.FlutterPlayStoreSplitApplication
+-dontwarn io.flutter.embedding.engine.deferredcomponents.PlayStoreDeferredComponentManager
+
+# Keep flutter_secure_storage + AndroidX Security + Google Tink
 -keep class com.it_nomads.fluttersecurestorage.** { *; }
 -keep class androidx.security.crypto.** { *; }
 -keep class com.google.crypto.tink.** { *; }
 -dontwarn com.google.errorprone.annotations.**
 -dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
