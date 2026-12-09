@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/glass_ui.dart';
 
 class KundliScreen extends StatefulWidget {
   const KundliScreen({super.key});
@@ -40,75 +41,69 @@ class _KundliScreenState extends State<KundliScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Free Kundli & Tools')),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Free Kundli & Tools', style: TextStyle(fontWeight: FontWeight.w800))),
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 105),
         children: [
-          const Text('All 8 Free Astrology Tools', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
+          const SectionHeader(title: 'All 8 Free Astrology Tools'),
           SizedBox(
-            height: 86,
+            height: 92,
             child: ListView.separated(
+              physics: const BouncingScrollPhysics(),
               scrollDirection: Axis.horizontal,
               itemCount: _tools.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
               itemBuilder: (_, i) {
                 final t = _tools[i];
                 final active = t['title'] == _activeTool;
-                return GestureDetector(
+                return GlassCard(
+                  width: 142,
+                  borderRadius: 16,
+                  tint: active ? AzColors.saffron : Colors.white,
+                  padding: const EdgeInsets.all(12),
                   onTap: () => setState(() { _activeTool = t['title']!; _result = null; }),
-                  child: Container(
-                    width: 138,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: active ? const Color(0xFFEA580C) : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: active ? const Color(0xFFEA580C) : const Color(0xFFE2E8F0)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(t['icon']!, style: const TextStyle(fontSize: 18)),
-                        const SizedBox(height: 4),
-                        Text(t['title']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: active ? Colors.white : Colors.black87)),
-                      ],
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(t['icon']!, style: const TextStyle(fontSize: 20)),
+                      const SizedBox(height: 6),
+                      Text(t['title']!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: active ? AzColors.gold : AzColors.textPrimary)),
+                    ],
                   ),
                 );
               },
             ),
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
+          const SizedBox(height: 18),
+          GlassCard(
+            borderRadius: 20,
+            padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(_activeTool, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 12),
-                TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder())),
-                const SizedBox(height: 10),
-                TextField(controller: _dobCtrl, decoration: const InputDecoration(labelText: 'Date of Birth (YYYY-MM-DD)', border: OutlineInputBorder())),
-                const SizedBox(height: 10),
-                TextField(controller: _placeCtrl, decoration: const InputDecoration(labelText: 'Birth Place (City, India)', border: OutlineInputBorder())),
+                Text(_activeTool, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
                 const SizedBox(height: 14),
-                ElevatedButton(
-                  onPressed: _calculate,
-                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEA580C), foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
-                  child: Text('Generate $_activeTool'),
+                TextField(controller: _nameCtrl, style: const TextStyle(color: AzColors.textPrimary), decoration: const InputDecoration(labelText: 'Full Name', border: OutlineInputBorder())),
+                const SizedBox(height: 12),
+                TextField(controller: _dobCtrl, style: const TextStyle(color: AzColors.textPrimary), decoration: const InputDecoration(labelText: 'Date of Birth (YYYY-MM-DD)', border: OutlineInputBorder())),
+                const SizedBox(height: 12),
+                TextField(controller: _placeCtrl, style: const TextStyle(color: AzColors.textPrimary), decoration: const InputDecoration(labelText: 'Birth Place (City, India)', border: OutlineInputBorder())),
+                const SizedBox(height: 16),
+                SaffronGlowButton(
+                  label: 'Generate $_activeTool  →',
+                  onTap: _calculate,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
                 if (_result != null) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFED7AA))),
-                    child: Text(_result!, style: const TextStyle(fontSize: 13, height: 1.5, color: Color(0xFF1E293B))),
+                  const SizedBox(height: 16),
+                  GlassCard(
+                    borderRadius: 14,
+                    tint: AzColors.gold,
+                    padding: const EdgeInsets.all(14),
+                    child: Text(_result!, style: const TextStyle(fontSize: 13, height: 1.55, color: AzColors.textPrimary)),
                   ),
                 ],
               ],

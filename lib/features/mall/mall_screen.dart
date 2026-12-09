@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/app_data.dart';
+import '../../core/glass_ui.dart';
 
 class MallScreen extends StatefulWidget {
   const MallScreen({super.key});
@@ -18,10 +19,55 @@ class _MallScreenState extends State<MallScreen> {
     _future = SyncRepository.fetchHome();
   }
 
+  void _openProduct(Map<String, dynamic> p) {
+    final imgUrl = (p['image'] ?? '').toString();
+    final price = (p['price'] ?? '₹499').toString();
+    final compare = (p['compare_price'] ?? '').toString();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF171029),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Image.network(imgUrl, height: 180, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox(height: 120, child: Icon(Icons.diamond, size: 48, color: AzColors.amber))),
+            ),
+            const SizedBox(height: 14),
+            Text((p['title'] ?? '').toString(), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Text(price, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AzColors.amber)),
+                if (compare.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  Text(compare, style: const TextStyle(fontSize: 14, color: AzColors.textMuted, decoration: TextDecoration.lineThrough)),
+                ],
+              ],
+            ),
+            const SizedBox(height: 16),
+            SaffronGlowButton(
+              label: 'Order Remedy ($price)  →',
+              onTap: () {
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Added "${p['title']}" to checkout ($price)')));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AstroZiva Mall')),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('AstroZiva Mall', style: TextStyle(fontWeight: FontWeight.w800))),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
         builder: (context, snap) {
@@ -37,50 +83,52 @@ class _MallScreenState extends State<MallScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(14),
-                child: TextField(
-                  onChanged: (v) => setState(() => _search = v.toLowerCase().trim()),
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: 'Search Gemstones, Rudraksha, Yantras...',
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                child: GlassCard(
+                  borderRadius: 16,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+                  child: TextField(
+                    onChanged: (v) => setState(() => _search = v.toLowerCase().trim()),
+                    style: const TextStyle(color: AzColors.textPrimary),
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      prefixIcon: Icon(Icons.search, color: AzColors.amber),
+                      hintText: 'Search Gemstones, Rudraksha, Yantras...',
+                      hintStyle: TextStyle(color: AzColors.textMuted),
+                    ),
                   ),
                 ),
               ),
               Expanded(
                 child: products.isEmpty
-                    ? const Center(child: Text('No AstroZiva Mall products found.'))
+                    ? const Center(child: Text('No AstroZiva Mall products found.', style: TextStyle(color: AzColors.textMuted)))
                     : GridView.builder(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(14, 4, 14, 105),
                         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           mainAxisSpacing: 12,
                           crossAxisSpacing: 12,
-                          childAspectRatio: 0.75,
+                          childAspectRatio: 0.72,
                         ),
                         itemCount: products.length,
                         itemBuilder: (_, i) {
                           final p = products[i];
-                          final images = p['images'] is List ? p['images'] as List : [];
-                          final imgUrl = images.isNotEmpty ? (images.first['src'] ?? '').toString() : '';
-                          final variants = p['variants'] is List ? p['variants'] as List : [];
-                          final price = variants.isNotEmpty ? (variants.first['price'] ?? '499').toString() : '499';
-                          return Container(
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
-                            ),
+                          final imgUrl = (p['image'] ?? '').toString();
+                          final price = (p['price'] ?? '₹499').toString();
+                          final compare = (p['compare_price'] ?? '').toString();
+                          return GlassCard(
+                            borderRadius: 18,
+                            padding: EdgeInsets.zero,
+                            onTap: () => _openProduct(p),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
                                 Expanded(
                                   child: ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(14)),
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
                                     child: imgUrl.isNotEmpty
-                                        ? Image.network(imgUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.diamond, size: 42, color: Color(0xFFEA580C)))
-                                        : const Icon(Icons.diamond, size: 42, color: Color(0xFFEA580C)),
+                                        ? Image.network(imgUrl, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Icon(Icons.diamond, size: 42, color: AzColors.amber))
+                                        : const Icon(Icons.diamond, size: 42, color: AzColors.amber),
                                   ),
                                 ),
                                 Padding(
@@ -88,9 +136,18 @@ class _MallScreenState extends State<MallScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text((p['title'] ?? 'Remedy').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
-                                      const SizedBox(height: 4),
-                                      Text('₹$price', style: const TextStyle(color: Color(0xFFEA580C), fontWeight: FontWeight.w800, fontSize: 14)),
+                                      Text((p['title'] ?? 'Remedy').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AzColors.textPrimary)),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.end,
+                                        children: [
+                                          if (compare.isNotEmpty) ...[
+                                            Text(compare, style: const TextStyle(fontSize: 11, color: AzColors.textMuted, decoration: TextDecoration.lineThrough)),
+                                            const SizedBox(width: 6),
+                                          ],
+                                          Text(price, style: const TextStyle(color: AzColors.amber, fontWeight: FontWeight.w800, fontSize: 14)),
+                                        ],
+                                      ),
                                     ],
                                   ),
                                 ),

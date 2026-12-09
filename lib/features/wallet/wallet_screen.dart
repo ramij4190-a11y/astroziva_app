@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
+import '../../core/glass_ui.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -22,26 +23,21 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   void _onSuccess(PaymentSuccessResponse res) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Recharge Successful! Payment ID: ${res.paymentId}')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Recharge Successful! ID: ${res.paymentId}')));
   }
 
   void _onError(PaymentFailureResponse res) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Payment Cancelled/Failed: ${res.message ?? "Error"}')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Payment Cancelled: ${res.message ?? "Error"}')));
   }
 
   void _startRazorpay() {
-    final options = {
+    _razorpay.open({
       'key': 'YOUR_RAZORPAY_KEY_ID',
       'amount': _selectedAmount * 100,
       'name': 'AstroZiva',
       'description': 'Wallet Recharge ₹$_selectedAmount',
       'currency': 'INR',
-    };
-    _razorpay.open(options);
+    });
   }
 
   @override
@@ -53,40 +49,57 @@ class _WalletScreenState extends State<WalletScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Wallet & Recharge')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('Select Recharge Amount', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: _amounts.map((amt) {
-                final selected = amt == _selectedAmount;
-                return ChoiceChip(
-                  label: Text('₹$amt', style: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : Colors.black87)),
-                  selected: selected,
-                  selectedColor: const Color(0xFFEA580C),
-                  onSelected: (_) => setState(() => _selectedAmount = amt),
-                );
-              }).toList(),
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(title: const Text('Wallet & Recharge', style: TextStyle(fontWeight: FontWeight.w800))),
+      body: ListView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 105),
+        children: [
+          GlassCard(
+            borderRadius: 22,
+            tint: const Color(0xFF8B5CF6),
+            padding: const EdgeInsets.all(20),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Available Balance', style: TextStyle(fontSize: 12.5, color: AzColors.textMuted)),
+                SizedBox(height: 6),
+                Text('₹250.00', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AzColors.gold)),
+                SizedBox(height: 4),
+                Text('Use for instant Chat, Call & Ask Pandit Ji questions', style: TextStyle(fontSize: 11.5, color: Color(0xFFCBD5E1))),
+              ],
             ),
-            const SizedBox(height: 24),
-            ElevatedButton.icon(
-              onPressed: _startRazorpay,
-              icon: const Icon(Icons.bolt),
-              label: Text('Recharge ₹$_selectedAmount via UPI / Card'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEA580C),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 20),
+          const SectionHeader(title: 'Select Recharge Pack'),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: _amounts.map((amt) {
+              final selected = amt == _selectedAmount;
+              return GestureDetector(
+                onTap: () => setState(() => _selectedAmount = amt),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    gradient: selected ? const LinearGradient(colors: [Color(0xFFFF6B1A), Color(0xFFF59E0B)]) : null,
+                    color: selected ? null : Colors.white.withValues(alpha: 0.08),
+                    border: Border.all(color: selected ? Colors.transparent : Colors.white.withValues(alpha: 0.16)),
+                  ),
+                  child: Text('₹$amt', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: selected ? Colors.white : AzColors.textPrimary)),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 24),
+          SaffronGlowButton(
+            icon: Icons.bolt,
+            label: 'Recharge ₹$_selectedAmount via UPI / Card',
+            onTap: _startRazorpay,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+        ],
       ),
     );
   }

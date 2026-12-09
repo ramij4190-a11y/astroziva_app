@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/api_client.dart';
+import '../../core/glass_ui.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -58,50 +59,49 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Login to AstroZiva')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('Enter Mobile Number', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _phoneCtrl,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                prefixText: '+91 ',
-                border: OutlineInputBorder(),
-                hintText: '10-digit mobile number',
-              ),
-            ),
-            if (_otpSent) ...[
-              const SizedBox(height: 16),
-              TextField(
-                controller: _otpCtrl,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                  hintText: 'Enter OTP',
+    return CosmicBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(title: const Text('Login to AstroZiva', style: TextStyle(fontWeight: FontWeight.w800))),
+        body: Padding(
+          padding: const EdgeInsets.all(20),
+          child: GlassCard(
+            borderRadius: 22,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('Enter Mobile Number', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                const SizedBox(height: 14),
+                TextField(
+                  controller: _phoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  style: const TextStyle(color: AzColors.textPrimary),
+                  decoration: const InputDecoration(prefixText: '+91 ', border: OutlineInputBorder(), hintText: '10-digit mobile number'),
                 ),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(color: Colors.red)),
-            ],
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _loading ? null : (_otpSent ? _verifyOtp : _sendOtp),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFEA580C),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: Text(_loading ? 'Please wait...' : (_otpSent ? 'Verify OTP & Login' : 'Send OTP')),
+                if (_otpSent) ...[
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _otpCtrl,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: AzColors.textPrimary),
+                    decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'Enter OTP'),
+                  ),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+                ],
+                const SizedBox(height: 20),
+                SaffronGlowButton(
+                  label: _loading ? 'Please wait...' : (_otpSent ? 'Verify OTP & Login' : 'Send OTP'),
+                  onTap: _loading ? () {} : (_otpSent ? _verifyOtp : _sendOtp),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
