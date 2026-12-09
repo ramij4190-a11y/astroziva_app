@@ -26,7 +26,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: 'stable'
           cache: true
 
       - name: Install Dart & Flutter dependencies
@@ -39,20 +39,23 @@ jobs:
         run: flutter test
 
       - name: Configure optional release keystore from secrets
-        if: ${{ secrets.ASTROZIVA_KEYSTORE_B64 != '' }}
         env:
           ASTROZIVA_KEYSTORE_B64: ${{ secrets.ASTROZIVA_KEYSTORE_B64 }}
           ASTROZIVA_KEY_ALIAS: ${{ secrets.ASTROZIVA_KEY_ALIAS }}
           ASTROZIVA_STORE_PASS: ${{ secrets.ASTROZIVA_STORE_PASS }}
           ASTROZIVA_KEY_PASS: ${{ secrets.ASTROZIVA_KEY_PASS }}
         run: |
-          echo "$ASTROZIVA_KEYSTORE_B64" | base64 --decode > android/astroziva-upload.jks
-          cat <<EOF > android/key.properties
+          if [ -n "$ASTROZIVA_KEYSTORE_B64" ]; then
+            echo "$ASTROZIVA_KEYSTORE_B64" | base64 --decode > android/astroziva-upload.jks
+            cat <<EOF > android/key.properties
           storePassword=$ASTROZIVA_STORE_PASS
           keyPassword=$ASTROZIVA_KEY_PASS
           keyAlias=$ASTROZIVA_KEY_ALIAS
           storeFile=astroziva-upload.jks
           EOF
+          else
+            echo "No release keystore secrets set; falling back cleanly to debug signing for preview APK."
+          fi
 
       - name: Build release Android APK
         run: flutter build apk --release
@@ -73,9 +76,9 @@ jobs:
           tag_name: latest
           name: AstroZiva Android APK (v1.0.0)
           body: |
-            Official AstroZiva Android APK built automatically from `main`.
-            - Package ID: `com.astroziva.app`
-            - Android Target SDK: 35 (`minSdk 23`)
+            Official AstroZiva Android APK built automatically from main.
+            - Package ID: com.astroziva.app
+            - Android Target SDK: 35 (minSdk 23)
             - Security: HTTPS-only, Hardware Encrypted Storage, Zero Ad-ID tracking
           files: AstroZiva-v1.0.0.apk
           prerelease: false
