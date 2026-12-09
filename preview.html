@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AstroZiva Native App — Live Local Preview</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+    body { margin: 0; background: #0f172a; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .phone { width: 390px; height: 800px; background: #faf8f5; border-radius: 38px; border: 10px solid #1e293b; box-shadow: 0 25px 60px rgba(0,0,0,0.5); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .appbar { background: #28183a; color: #fff; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; }
+    .appbar h1 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+    .icon-btn { background: rgba(255,255,255,0.12); border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-size: 1rem; position: relative; }
+    .badge { position: absolute; top: 4px; right: 5px; width: 8px; height: 8px; background: #ea580c; border-radius: 50%; }
+    .content { flex: 1; overflow-y: auto; padding: 16px; }
+    .hero { background: linear-gradient(135deg, #28183a, #3f1a52); color: #fff; padding: 20px; border-radius: 16px; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; text-align: center; cursor: pointer; transition: transform 0.15s; }
+    .card:active { transform: scale(0.97); }
+    .nav { background: #fff; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; padding: 10px 0 12px; }
+    .nav button { background: none; border: none; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.75rem; font-weight: 600; color: #64748b; }
+    .nav button.active { color: #ea580c; }
+    .btn { background: #ea580c; color: #fff; border: none; padding: 12px 18px; border-radius: 999px; font-weight: 700; width: 100%; cursor: pointer; font-size: 0.95rem; }
+    .chip { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; cursor: pointer; margin: 4px; }
+    .chip.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .toast { position: absolute; top: 68px; left: 16px; right: 16px; background: #0f172a; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 0.85rem; display: none; z-index: 20; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="appbar">
+      <h1 id="barTitle">AstroZiva</h1>
+      <div style="display:flex; gap:8px;">
+        <button class="icon-btn" onclick="showPush()" title="Test Push Notification">🔔<span class="badge"></span></button>
+        <button class="icon-btn" onclick="openTab('login')" title="OTP Login">👤</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="content" id="screen"></div>
+
+    <div class="nav">
+      <button class="active" onclick="openTab('home', this)"><span>🏠</span>Home</button>
+      <button onclick="openTab('astro', this)"><span>🔮</span>Astrologers</button>
+      <button onclick="openTab('kundli', this)"><span>✨</span>Kundli</button>
+      <button onclick="openTab('wallet', this)"><span>💳</span>Wallet</button>
+    </div>
+  </div>
+
+  <script>
+    let selectedAmt = 200;
+    fetch('/pujas/api/v1/health').then(r => r.json()).then(d => {
+      if (d && d.database === 'connected') {
+        showPush('🟢 Live MySQL & API Connected (' + d.service + ')');
+      }
+    }).catch(() => {});
+    function showPush(msg = '🔔 Push Alert: Acharya Radhika is now online for live consultation!') {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 3200);
+    }
+    function openTab(tab, btn) {
+      if (btn) {
+        document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      const s = document.getElementById('screen');
+      const title = document.getElementById('barTitle');
+      if (tab === 'home') {
+        title.textContent = 'AstroZiva';
+        s.innerHTML = `
+          <div class="hero">
+            <div style="color:#facc15; font-size:0.75rem; font-weight:700;">✨ YOUR STARS. YOUR STORY.</div>
+            <div style="font-size:1.3rem; font-weight:800; margin:6px 0;">Talk to India's Best Vedic Astrologers</div>
+            <div style="color:#cbd5e1; font-size:0.86rem; margin-bottom:12px;">Instant Chat, Call, Free Janam Kundli &amp; Accurate Predictions</div>
+            <button class="btn" style="padding:9px 14px; font-size:0.86rem;" onclick="openTab('astro')">Consult Now &rarr;</button>
+          </div>
+
+          <div style="font-weight:800; margin-bottom:10px; font-size:0.98rem;">Quick Services</div>
+          <div class="grid" style="margin-bottom:18px;">
+            <div class="card" onclick="openTab('astro')"><div style="font-size:1.4rem;">💬</div><div style="font-weight:700; font-size:0.82rem; margin-top:5px;">Chat with Astrologer</div></div>
+            <div class="card" onclick="openTab('astro')"><div style="font-size:1.4rem;">📞</div><div style="font-weight:700; font-size:0.82rem; margin-top:5px;">Call Astrologer</div></div>
+            <div class="card" onclick="openTab('kundli')"><div style="font-size:1.4rem;">📜</div><div style="font-weight:700; font-size:0.82rem; margin-top:5px;">Free Janam Kundli</div></div>
+            <div class="card" onclick="openTab('kundli')"><div style="font-size:1.4rem;">❤️</div><div style="font-weight:700; font-size:0.82rem; margin-top:5px;">Kundli Matching</div></div>
+          </div>
+
+          <div style="font-weight:800; margin-bottom:10px; font-size:0.98rem;">Life Guidance Categories</div>
+          <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; margin-bottom:14px;">
+            ${['❤️ Love', '💍 Marriage', '💼 Career', '💰 Wealth', '🏠 Vastu', '🌿 Health'].map(c =>
+              `<div style="background:#fff; border:1px solid #e2e8f0; padding:8px 14px; border-radius:999px; font-size:0.8rem; font-weight:700; white-space:nowrap; cursor:pointer;" onclick="openTab('astro')">${c}</div>`
+            ).join('')}
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-weight:800; font-size:0.98rem;">Top Online Astrologers</span>
+            <span style="color:#ea580c; font-size:0.8rem; font-weight:700; cursor:pointer;" onclick="openTab('astro')">View All</span>
+          </div>
+          <div class="card" style="text-align:left; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between;"><strong>Acharya Radhika</strong><span style="color:#16a34a; font-size:0.76rem; font-weight:700;">● Online</span></div>
+            <div style="font-size:0.8rem; color:#64748b; margin:3px 0 8px;">Vedic, Kundli, Marriage • 9 yrs • ₹21/min</div>
+            <button class="btn" style="padding:8px; font-size:0.84rem;" onclick="showPush('Connecting chat with Acharya Radhika...')">Chat Now</button>
+          </div>
+          <div class="card" style="text-align:left; margin-bottom:18px;">
+            <div style="display:flex; justify-content:space-between;"><strong>Pt. Raghav Sharma</strong><span style="color:#16a34a; font-size:0.76rem; font-weight:700;">● Online</span></div>
+            <div style="font-size:0.8rem; color:#64748b; margin:3px 0 8px;">Career, Vastu, Numerology • 12 yrs • ₹25/min</div>
+            <button class="btn" style="padding:8px; font-size:0.84rem;" onclick="showPush('Initiating call with Pt. Raghav Sharma...')">Call Now</button>
+          </div>
+
+          <div style="font-weight:800; margin-bottom:10px; font-size:0.98rem;">Free Astrology Calculators</div>
+          <div class="grid" style="margin-bottom:14px;">
+            ${['🪐 Sade Sati', '🌙 Moon Sign', '⭐ Nakshatra', '🔢 Numerology', '👶 Baby Name', '💘 Love / FLAMES'].map(t =>
+              `<div class="card" style="padding:10px;" onclick="openTab('kundli')"><div style="font-weight:700; font-size:0.8rem;">${t}</div></div>`
+            ).join('')}
+          </div>`;
+      } else if (tab === 'astro') {
+        title.textContent = 'Verified Astrologers';
+        s.innerHTML = `
+          <div class="card" style="text-align:left; margin-bottom:12px;">
+            <div style="font-weight:800;">Acharya Radhika <span style="color:#16a34a; font-size:0.78rem;">● Online</span></div>
+            <div style="font-size:0.82rem; color:#64748b; margin:4px 0 10px;">Vedic, Kundli, Marriage • ₹21/min</div>
+            <button class="btn" onclick="showPush('Connecting live chat with Acharya Radhika...')">Chat Now</button>
+          </div>
+          <div class="card" style="text-align:left;">
+            <div style="font-weight:800;">Pt. Raghav Sharma <span style="color:#16a34a; font-size:0.78rem;">● Online</span></div>
+            <div style="font-size:0.82rem; color:#64748b; margin:4px 0 10px;">Career, Vastu, Numerology • ₹25/min</div>
+            <button class="btn" onclick="showPush('Initiating call with Pt. Raghav Sharma...')">Call Now</button>
+          </div>`;
+      } else if (tab === 'kundli') {
+        title.textContent = 'Free Kundli & Calculators';
+        s.innerHTML = `
+          <div class="card" style="text-align:left;">
+            <div style="font-weight:800; margin-bottom:8px;">Generate Free Janam Kundli</div>
+            <input placeholder="Full Name" style="width:100%; padding:10px; margin-bottom:8px; border:1px solid #cbd5e1; border-radius:8px;">
+            <input type="date" style="width:100%; padding:10px; margin-bottom:8px; border:1px solid #cbd5e1; border-radius:8px;">
+            <input placeholder="Birth Place (e.g. Delhi, India)" style="width:100%; padding:10px; margin-bottom:12px; border:1px solid #cbd5e1; border-radius:8px;">
+            <button class="btn" onclick="showPush('Kundli chart generated!')">Get Free Kundli</button>
+          </div>`;
+      } else if (tab === 'wallet') {
+        title.textContent = 'Wallet & Recharge';
+        s.innerHTML = `
+          <div class="card" style="text-align:left;">
+            <div style="font-size:0.82rem; color:#64748b;">Available Balance</div>
+            <div style="font-size:1.8rem; font-weight:800; color:#0f172a; margin-bottom:14px;">₹250.00</div>
+            <div style="font-weight:700; margin-bottom:8px;">Select Recharge Amount</div>
+            <div style="margin-bottom:16px;">
+              ${[100,200,500,1000].map(a => `<button class="chip ${a===selectedAmt?'active':''}" onclick="selectedAmt=${a};openTab('wallet')">₹${a}</button>`).join('')}
+            </div>
+            <button class="btn" onclick="showPush('Opening Native Razorpay UPI for ₹'+selectedAmt+'...')">Recharge ₹${selectedAmt} via UPI / Card</button>
+          </div>`;
+      } else if (tab === 'login') {
+        title.textContent = 'OTP Login';
+        s.innerHTML = `
+          <div class="card" style="text-align:left;">
+            <div style="font-weight:800; margin-bottom:8px;">Login with Mobile OTP</div>
+            <input placeholder="+91 10-digit mobile number" style="width:100%; padding:10px; margin-bottom:12px; border:1px solid #cbd5e1; border-radius:8px;">
+            <button class="btn" onclick="showPush('OTP sent! Ready for JWT verification.')">Send OTP</button>
+          </div>`;
+      }
+    }
+    openTab('home');
+  </script>
+</body>
+</html>

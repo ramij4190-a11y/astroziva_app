@@ -5,6 +5,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final categories = ['❤️ Love', '💍 Marriage', '💼 Career', '💰 Wealth', '🏠 Vastu', '🌿 Health'];
+    final calculators = ['🪐 Sade Sati', '🌙 Moon Sign', '⭐ Nakshatra', '🔢 Numerology', '👶 Baby Name', '💘 Love / FLAMES'];
+
     return Scaffold(
       appBar: AppBar(title: const Text('AstroZiva')),
       body: ListView(
@@ -19,30 +22,66 @@ class HomeScreen extends StatelessWidget {
             child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Your Stars. Your Story.', style: TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.bold)),
+                Text('✨ YOUR STARS. YOUR STORY.', style: TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.bold, fontSize: 12)),
                 SizedBox(height: 8),
-                Text('Consult Verified Vedic Astrologers', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                Text("Talk to India's Best Vedic Astrologers", style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
                 SizedBox(height: 6),
-                Text('Live Chat, Call, Free Kundli & Matchmaking', style: TextStyle(color: Colors.white70)),
+                Text('Instant Chat, Call, Free Janam Kundli & Accurate Predictions', style: TextStyle(color: Colors.white70, fontSize: 13)),
               ],
             ),
           ),
           const SizedBox(height: 20),
-          const Text('Quick Astrology Tools', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 12),
+          const Text('Quick Services', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
           GridView.count(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 1.5,
+            childAspectRatio: 1.55,
             children: const [
               _ToolCard(icon: Icons.chat_bubble_outline, title: 'Chat with Astrologer'),
               _ToolCard(icon: Icons.call_outlined, title: 'Call Astrologer'),
               _ToolCard(icon: Icons.auto_awesome, title: 'Free Janam Kundli'),
               _ToolCard(icon: Icons.favorite_outline, title: 'Kundli Matching'),
             ],
+          ),
+          const SizedBox(height: 20),
+          const Text('Life Guidance Categories', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: categories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) => Chip(
+                label: Text(categories[i], style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text('Free Astrology Calculators', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 10),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 2.3,
+            children: calculators.map((c) => Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Text(c, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            )).toList(),
           ),
         ],
       ),
