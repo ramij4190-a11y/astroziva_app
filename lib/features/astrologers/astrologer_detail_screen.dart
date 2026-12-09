@@ -244,7 +244,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: SaffronGlowButton(
-                          icon: Icons.calendar_check_outlined,
+                          icon: Icons.event_available_rounded,
                           label: 'Book ($_selectedDay ${_selectedSlot ?? ''})',
                           fontSize: 12.5,
                           padding: const EdgeInsets.symmetric(vertical: 13),
