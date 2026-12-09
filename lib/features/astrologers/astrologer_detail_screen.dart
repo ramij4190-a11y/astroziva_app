@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_data.dart';
 import '../../core/glass_ui.dart';
+import 'book_consultation_sheet.dart';
 
 class AstrologerDetailScreen extends StatefulWidget {
   final int astrologerId;
@@ -235,11 +236,13 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () {
-                            final slug = (a['slug'] ?? '').toString().trim();
-                            final query = slug.isNotEmpty ? 'slug=${Uri.encodeComponent(slug)}' : 'id=${a['id'] ?? widget.astrologerId}';
-                            launchTrustedUrl(context, 'https://www.astroziva.com/astrologer.php?$query');
-                          },
+                          onPressed: () => showBookConsultationSheet(
+                            context,
+                            a,
+                            initialMode: 'Chat',
+                            initialDateLabel: _selectedDay,
+                            initialSlot: _selectedSlot,
+                          ),
                           icon: const Icon(Icons.chat_bubble_outline, size: 18),
                           label: Text('Chat ₹$rate/min'),
                           style: OutlinedButton.styleFrom(
@@ -257,11 +260,13 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                           label: 'Book ($_selectedDay ${_selectedSlot ?? ''})',
                           fontSize: 12.5,
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          onTap: () {
-                            final slug = (a['slug'] ?? '').toString().trim();
-                            final query = slug.isNotEmpty ? 'slug=${Uri.encodeComponent(slug)}' : 'id=${a['id'] ?? widget.astrologerId}';
-                            launchTrustedUrl(context, 'https://www.astroziva.com/astrologer.php?$query');
-                          },
+                          onTap: () => showBookConsultationSheet(
+                            context,
+                            a,
+                            initialMode: 'Audio Call',
+                            initialDateLabel: _selectedDay,
+                            initialSlot: _selectedSlot,
+                          ),
                         ),
                       ),
                     ],

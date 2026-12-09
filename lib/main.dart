@@ -1,5 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'core/app_data.dart';
+import 'core/auth_service.dart';
 import 'core/glass_ui.dart';
 import 'features/home/home_screen.dart';
 import 'features/astrologers/astrologers_screen.dart';
@@ -97,6 +99,14 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (SyncRepository.testLoader == null) {
+      AuthService.init();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

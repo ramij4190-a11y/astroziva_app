@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
+import '../../core/auth_service.dart';
 import '../../core/glass_ui.dart';
+import '../auth/login_screen.dart';
+import 'razorpay_checkout_screen.dart';
 
 class WalletScreen extends StatefulWidget {
   const WalletScreen({super.key});
@@ -11,135 +15,295 @@ class WalletScreen extends StatefulWidget {
 class _WalletScreenState extends State<WalletScreen> {
   int _selectedAmount = 200;
   final List<int> _amounts = [100, 200, 500, 1000, 2000];
+  bool _processing = false;
 
-  void _openSecureCheckout() {
-    launchTrustedUrl(
-      context,
-      'https://www.astroziva.com/wallet.php?amount=$_selectedAmount',
-    );
+  Future<void> _startInAppRecharge() async {
+    final loggedIn = await ensureLoggedIn(context);
+    if (!loggedIn || !mounted) return;
+
+    setState(() => _processing = true);
+    try {
+      final orderRes = await ApiClient().client.post(
+        '/mobile_app.php',
+        queryParameters: {'action': 'wallet_create_order'},
+        data: {'amount': _selectedAmount},
+      );
+      final orderData = orderRes.data as Map<String, dynamic>;
+      if (orderData['success'] != true) {
+        throw Exception(orderData['error'] ?? 'Could not create recharge order');
+      }
+
+      if (!mounted) return;
+      final user = AuthService.currentUser.value;
+      final paymentRes = await Navigator.of(context).push<Map<String, dynamic>?>(
+        MaterialPageRoute(
+          builder: (_) => RazorpayCheckoutScreen(
+            keyId: orderData['key_id'].toString(),
+            orderId: orderData['razorpay_order_id'].toString(),
+            amountPaise: (orderData['amount_paise'] as num).toInt(),
+            title: 'AstroZiva Wallet',
+            description: 'Wallet Recharge ₹$_selectedAmount',
+            userName: user?.name ?? 'Devotee',
+            userPhone: user?.phone ?? '',
+            userEmail: user?.email ?? '',
+          ),
+        ),
+      );
+
+      if (paymentRes == null) {
+        if (mounted) {
+          setState(() => _processing = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Payment cancelled.')),
+          );
+        }
+        return;
+      }
+
+      final verifyRes = await ApiClient().client.post(
+        '/mobile_app.php',
+        queryParameters: {'action': 'wallet_verify_payment'},
+        data: {
+          'razorpay_order_id': paymentRes['razorpay_order_id'],
+          'razorpay_payment_id': paymentRes['razorpay_payment_id'],
+          'razorpay_signature': paymentRes['razorpay_signature'],
+          'amount': _selectedAmount,
+        },
+      );
+      final vData = verifyRes.data as Map<String, dynamic>;
+      if (vData['success'] == true) {
+        await AuthService.refreshProfile();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('₹$_selectedAmount added to your AstroZiva Wallet!')),
+          );
+        }
+      } else {
+        throw Exception(vData['error'] ?? 'Verification failed');
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _processing = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AzColors.bgCanvas,
-      appBar: buildAzHeader(subtitle: '• Wallet'),
-      body: ListView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(22),
-              gradient: const LinearGradient(colors: [Color(0xFF28183A), Color(0xFF4C1D95)]),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF28183A).withValues(alpha: 0.2),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.verified_user_rounded, size: 15, color: Color(0xFF86EFAC)),
-                    SizedBox(width: 6),
-                    Text(
-                      'AstroZiva Consultation Wallet',
-                      style: TextStyle(fontSize: 12.5, color: Colors.white70, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'HTTPS Encrypted Checkout',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFFFACC15)),
-                ),
-                SizedBox(height: 6),
-                Text(
-                  'Select a pack below to recharge safely for 1:1 live Vedic Chat, Call & Ask Pandit Ji consultations.',
-                  style: TextStyle(fontSize: 12, color: Colors.white70, height: 1.4),
-                ),
-              ],
-            ),
+    return ValueListenableBuilder<AzUser?>(
+      valueListenable: AuthService.currentUser,
+      builder: (context, user, _) {
+        final txs = AuthService.transactions;
+        final bookings = AuthService.bookings;
+        final questions = AuthService.questionOrders;
+
+        return Scaffold(
+          backgroundColor: AzColors.bgCanvas,
+          appBar: buildAzHeader(
+            subtitle: '• Wallet & Orders',
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                onPressed: () => AuthService.refreshProfile(),
+              ),
+              IconButton(
+                icon: const Icon(Icons.account_circle_outlined, color: Colors.white),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen())),
+              ),
+            ],
           ),
-          const SizedBox(height: 22),
-          const SectionHeader(title: 'Select Recharge Pack'),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: _amounts.map((amt) {
-              final selected = amt == _selectedAmount;
-              return GestureDetector(
-                onTap: () => setState(() => _selectedAmount = amt),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          body: RefreshIndicator(
+            color: AzColors.saffron,
+            onRefresh: () => AuthService.refreshProfile(),
+            child: ListView(
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(999),
-                    gradient: selected
-                        ? const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)])
-                        : null,
-                    color: selected ? null : Colors.white,
-                    border: Border.all(color: selected ? Colors.transparent : const Color(0xFFE2E8F0)),
+                    borderRadius: BorderRadius.circular(22),
+                    gradient: const LinearGradient(colors: [Color(0xFF28183A), Color(0xFF4C1D95)]),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF28183A).withValues(alpha: 0.2),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
                   ),
-                  child: Text(
-                    '₹$amt',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
-                      color: selected ? Colors.white : AzColors.textPrimary,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user != null ? 'Available Balance (${user.name})' : 'AstroZiva Consultation Wallet',
+                        style: const TextStyle(fontSize: 12.5, color: Colors.white70, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        user != null ? '₹${user.walletBalance.toStringAsFixed(2)}' : 'Sign In Required',
+                        style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: Color(0xFFFACC15)),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        user != null
+                            ? 'Use your balance for instant 1-tap Astrologer Chat, Call & Ask Pandit Ji bookings.'
+                            : 'Sign in inside the app to view live balance, recharge with UPI/Card & track orders.',
+                        style: const TextStyle(fontSize: 12, color: Colors.white70, height: 1.4),
+                      ),
+                      if (user == null) ...[
+                        const SizedBox(height: 12),
+                        SaffronGlowButton(
+                          icon: Icons.login_rounded,
+                          label: 'Sign In Inside App  →',
+                          onTap: () => ensureLoggedIn(context),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 24),
-          SaffronGlowButton(
-            icon: Icons.lock_rounded,
-            label: 'Continue ₹$_selectedAmount Checkout  →',
-            onTap: _openSecureCheckout,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          const SizedBox(height: 18),
-          GlassCard(
-            borderRadius: 16,
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Payment & Refund Assurance',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'All payments open directly over verified HTTPS on astroziva.com via UPI, Cards, or NetBanking.',
-                  style: TextStyle(fontSize: 12, color: AzColors.textSecondary, height: 1.45),
-                ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 20),
+                const SectionHeader(title: 'Instant Wallet Recharge'),
                 Wrap(
-                  spacing: 12,
-                  children: [
-                    TextButton(
-                      onPressed: () => launchTrustedUrl(context, 'https://www.astroziva.com/refund_policy.php'),
-                      child: const Text('Refund Policy ›', style: TextStyle(color: AzColors.saffron, fontWeight: FontWeight.w700)),
-                    ),
-                    TextButton(
-                      onPressed: () => launchTrustedUrl(context, 'https://www.astroziva.com/terms_conditions.php'),
-                      child: const Text('Terms & Conditions ›', style: TextStyle(color: AzColors.saffron, fontWeight: FontWeight.w700)),
-                    ),
-                  ],
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: _amounts.map((amt) {
+                    final selected = amt == _selectedAmount;
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedAmount = amt),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: selected
+                              ? const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)])
+                              : null,
+                          color: selected ? null : Colors.white,
+                          border: Border.all(color: selected ? Colors.transparent : const Color(0xFFE2E8F0)),
+                        ),
+                        child: Text(
+                          '₹$amt',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                            color: selected ? Colors.white : AzColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
+                const SizedBox(height: 18),
+                SaffronGlowButton(
+                  icon: Icons.lock_rounded,
+                  label: _processing ? 'Opening Payment...' : 'Add ₹$_selectedAmount via UPI / Card  →',
+                  onTap: _processing ? () {} : _startInAppRecharge,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                if (bookings.isNotEmpty || questions.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  const SectionHeader(title: 'My Bookings & Services'),
+                  ...bookings.map((b) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: GlassCard(
+                          borderRadius: 16,
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              const CircleAvatar(
+                                backgroundColor: Color(0xFFFFF7ED),
+                                child: Icon(Icons.event_available_rounded, color: AzColors.saffron, size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text((b['astrologer'] ?? 'Consultation').toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
+                                    Text('${b['consultation_mode'] ?? 'Chat'} • ${b['preferred_date'] ?? ''} ${b['preferred_slot'] ?? ''}', style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
+                                    Text('Order: ${b['order_id'] ?? ''}', style: const TextStyle(fontSize: 10.5, color: AzColors.textMuted)),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text('₹${b['amount_paid'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 4),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(999)),
+                                    child: Text((b['status'] ?? 'paid').toString().toUpperCase(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AzColors.emerald)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      )),
+                  ...questions.map((q) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: GlassCard(
+                          borderRadius: 16,
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              const CircleAvatar(
+                                backgroundColor: Color(0xFFFFF7ED),
+                                child: Icon(Icons.help_outline_rounded, color: AzColors.saffron, size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Ask Pandit Ji Question', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
+                                    Text((q['question_text'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
+                                  ],
+                                ),
+                              ),
+                              Text('₹${q['price_paid'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                            ],
+                          ),
+                        ),
+                      )),
+                ],
+                if (txs.isNotEmpty) ...[
+                  const SizedBox(height: 20),
+                  const SectionHeader(title: 'Recent Wallet Transactions'),
+                  ...txs.map((t) {
+                    final isCredit = (t['type'] ?? '').toString().toLowerCase() == 'credit';
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: GlassCard(
+                        borderRadius: 14,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        child: Row(
+                          children: [
+                            Icon(isCredit ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded, color: isCredit ? AzColors.emerald : AzColors.saffron, size: 18),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text((t['description'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AzColors.textPrimary)),
+                            ),
+                            Text(
+                              '${isCredit ? '+' : '-'}₹${t['amount'] ?? 0}',
+                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: isCredit ? AzColors.emerald : AzColors.textPrimary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ],
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

@@ -40,11 +40,27 @@
             android:value="2" />
     </application>
 
-    <!-- Required for HTTPS browser/policy opening and text processing on Android 11+ -->
+    <!-- Required for HTTPS browser/policy opening, UPI apps, and text processing on Android 11+ -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="upi" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="tez" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="phonepe" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="paytmmp" />
         </intent>
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>

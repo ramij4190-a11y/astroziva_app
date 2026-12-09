@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_data.dart';
 import '../../core/glass_ui.dart';
 import 'astrologer_detail_screen.dart';
+import 'book_consultation_sheet.dart';
 
 class AstrologersScreen extends StatefulWidget {
   const AstrologersScreen({super.key});
@@ -22,34 +23,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   }
 
   void _openConsultSheet(Map<String, dynamic> a, String mode) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text('$mode with ${a['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
-            const SizedBox(height: 6),
-            Text('${a['designation'] ?? a['specialty']} • ₹${a['price_per_min']}/min', style: const TextStyle(color: AzColors.saffron, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 16),
-            SaffronGlowButton(
-              icon: mode == 'Chat' ? Icons.chat_bubble_outline : Icons.call,
-              label: 'Start $mode Now  →',
-              onTap: () {
-                Navigator.pop(context);
-                final slug = (a['slug'] ?? '').toString().trim();
-                final query = slug.isNotEmpty ? 'slug=${Uri.encodeComponent(slug)}' : 'id=${a['id'] ?? 0}';
-                launchTrustedUrl(context, 'https://www.astroziva.com/astrologer.php?$query');
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+    showBookConsultationSheet(context, a, initialMode: mode == 'Call' ? 'Audio Call' : 'Chat');
   }
 
   @override

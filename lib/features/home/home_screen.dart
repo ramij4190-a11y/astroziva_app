@@ -1,11 +1,14 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
 import '../../core/app_data.dart';
+import '../../core/auth_service.dart';
 import '../../core/glass_ui.dart';
 import '../auth/login_screen.dart';
 import '../astrologers/astrologer_detail_screen.dart';
 import '../tools/mandir_detail_screen.dart';
 import '../tools/blog_detail_screen.dart';
+import '../wallet/razorpay_checkout_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigateTab;
@@ -78,18 +81,27 @@ class _HomeScreenState extends State<HomeScreen> {
     final qs = pkg['questions'] is List ? pkg['questions'] as List : [];
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (_) => Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('${pkg['icon'] ?? '✨'} ${pkg['title'] ?? ''}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+            const SizedBox(height: 6),
+            Text('Select a question to book instantly for ₹${AuthService.config.askQuestionPrice}', style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
             const SizedBox(height: 12),
             if (qs.isEmpty)
-              const Text('Select a question and get a personalized Vedic answer from our Acharyas.', style: TextStyle(color: AzColors.textSecondary))
+              SaffronGlowButton(
+                label: 'Ask Custom Question (₹${AuthService.config.askQuestionPrice})',
+                onTap: () {
+                  Navigator.pop(context);
+                  _bookQuestionInApp((pkg['title'] ?? 'Vedic Question').toString());
+                },
+              )
             else
               ...qs.map((q) => Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -98,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       borderRadius: 14,
                       onTap: () {
                         Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Selected question for ₹${q['price'] ?? pkg['price'] ?? 89}')));
+                        _bookQuestionInApp((q['text'] ?? '').toString());
                       },
                       child: Row(
                         children: [
@@ -107,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                             decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)),
-                            child: Text('₹${q['price'] ?? pkg['price'] ?? 89}', style: const TextStyle(color: AzColors.saffron, fontWeight: FontWeight.w800, fontSize: 12.5)),
+                            child: Text('₹${AuthService.config.askQuestionPrice}', style: const TextStyle(color: AzColors.saffron, fontWeight: FontWeight.w800, fontSize: 12.5)),
                           ),
                         ],
                       ),
@@ -117,6 +129,121 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _bookQuestionInApp(String questionText) async {
+    final loggedIn = await ensureLoggedIn(context);
+    if (!loggedIn || !mounted) return;
+    final user = AuthService.currentUser.value;
+    final price = AuthService.config.askQuestionPrice;
+    final canWallet = (user?.walletBalance ?? 0) >= price;
+    String method = canWallet ? 'wallet' : 'razorpay';
+
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text('Confirm Ask Pandit Ji', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(questionText, style: const TextStyle(fontSize: 13, color: AzColors.textSecondary)),
+              const SizedBox(height: 12),
+              RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
+                value: 'wallet',
+                groupValue: method,
+                title: Text('Wallet (₹${(user?.walletBalance ?? 0).toStringAsFixed(0)})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                onChanged: canWallet ? (v) => setD(() => method = v!) : null,
+              ),
+              RadioListTile<String>(
+                contentPadding: EdgeInsets.zero,
+                value: 'razorpay',
+                groupValue: method,
+                title: Text('Pay ₹$price Online (UPI / Card)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                onChanged: (v) => setD(() => method = v!),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AzColors.saffron, foregroundColor: Colors.white),
+              onPressed: () => Navigator.pop(ctx, method),
+              child: Text('Pay ₹$price'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+
+    try {
+      final res = await ApiClient().client.post(
+        '/mobile_app.php',
+        queryParameters: {'action': 'booking_create'},
+        data: {
+          'service_type': 'ask_question',
+          'payment_method': chosen,
+          'question': questionText,
+          'name': user?.name ?? 'Devotee',
+          'phone': user?.phone ?? '',
+          'dob': user?.dob ?? '',
+          'tob': user?.tob ?? '',
+          'pob': user?.pob ?? '',
+        },
+      );
+      final data = res.data as Map<String, dynamic>;
+      if (data['success'] != true) throw Exception(data['error'] ?? 'Failed');
+
+      if (data['paid'] == true) {
+        await AuthService.refreshProfile();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Question booked! ID: ${data['booking_id']}')));
+        }
+        return;
+      }
+
+      if (!mounted) return;
+      final payRes = await Navigator.of(context).push<Map<String, dynamic>?>(
+        MaterialPageRoute(
+          builder: (_) => RazorpayCheckoutScreen(
+            keyId: data['key_id'].toString(),
+            orderId: data['razorpay_order_id'].toString(),
+            amountPaise: (data['amount_paise'] as num).toInt(),
+            title: 'AstroZiva Ask Pandit Ji',
+            description: questionText,
+            userName: user?.name ?? 'Devotee',
+            userPhone: user?.phone ?? '',
+            userEmail: user?.email ?? '',
+          ),
+        ),
+      );
+      if (payRes == null || !mounted) return;
+      final vRes = await ApiClient().client.post(
+        '/mobile_app.php',
+        queryParameters: {'action': 'booking_verify_payment'},
+        data: {
+          'service_type': 'ask_question',
+          'db_order_id': data['db_order_id'],
+          'razorpay_order_id': payRes['razorpay_order_id'],
+          'razorpay_payment_id': payRes['razorpay_payment_id'],
+          'razorpay_signature': payRes['razorpay_signature'],
+        },
+      );
+      if (vRes.data is Map && vRes.data['success'] == true) {
+        await AuthService.refreshProfile();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Question submitted! ID: ${vRes.data['booking_id']}')));
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))));
+      }
+    }
   }
 
   @override
@@ -151,22 +278,28 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AzColors.bgCanvas,
       appBar: buildAzHeader(
         actions: [
-          GestureDetector(
-            onTap: () => widget.onNavigateTab(4),
-            child: Container(
-              margin: const EdgeInsets.symmetric(vertical: 11),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
-              ),
-              child: const Row(
-                children: [
-                  Icon(Icons.account_balance_wallet_rounded, size: 14, color: Color(0xFFFACC15)),
-                  SizedBox(width: 4),
-                  Text('₹250', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
-                ],
+          ValueListenableBuilder<AzUser?>(
+            valueListenable: AuthService.currentUser,
+            builder: (_, user, __) => GestureDetector(
+              onTap: () => widget.onNavigateTab(4),
+              child: Container(
+                margin: const EdgeInsets.symmetric(vertical: 11),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.account_balance_wallet_rounded, size: 14, color: Color(0xFFFACC15)),
+                    const SizedBox(width: 4),
+                    Text(
+                      user != null ? '₹${user.walletBalance.toStringAsFixed(0)}' : 'Wallet',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
