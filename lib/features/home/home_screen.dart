@@ -305,13 +305,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 8),
                       const Text('Live Chat, Voice Call, Janam Kundli & Remedies — 100% Private.', style: TextStyle(color: Colors.white70, fontSize: 12.5, height: 1.4)),
                       const SizedBox(height: 16),
-                      Row(
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           SaffronGlowButton(
                             label: 'Consult Now  →',
                             onTap: () => widget.onNavigateTab(1),
                           ),
-                          const Spacer(),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                             decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),

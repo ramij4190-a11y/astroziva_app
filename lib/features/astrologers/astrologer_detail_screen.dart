@@ -213,6 +213,11 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                               ),
                             ),
                           )),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Astrology consultations provide traditional spiritual insight only and do not substitute professional medical, legal, or financial advice.',
+                      style: TextStyle(fontSize: 11, height: 1.4, color: AzColors.textMuted),
+                    ),
                   ],
                 ),
               ),
@@ -230,7 +235,11 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Starting Chat with ${a['name']} (₹$rate/min)...'))),
+                          onPressed: () {
+                            final slug = (a['slug'] ?? '').toString().trim();
+                            final query = slug.isNotEmpty ? 'slug=${Uri.encodeComponent(slug)}' : 'id=${a['id'] ?? widget.astrologerId}';
+                            launchTrustedUrl(context, 'https://www.astroziva.com/astrologer.php?$query');
+                          },
                           icon: const Icon(Icons.chat_bubble_outline, size: 18),
                           label: Text('Chat ₹$rate/min'),
                           style: OutlinedButton.styleFrom(
@@ -248,7 +257,11 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                           label: 'Book ($_selectedDay ${_selectedSlot ?? ''})',
                           fontSize: 12.5,
                           padding: const EdgeInsets.symmetric(vertical: 13),
-                          onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Slot $_selectedDay at $_selectedSlot selected with ${a['name']}!'))),
+                          onTap: () {
+                            final slug = (a['slug'] ?? '').toString().trim();
+                            final query = slug.isNotEmpty ? 'slug=${Uri.encodeComponent(slug)}' : 'id=${a['id'] ?? widget.astrologerId}';
+                            launchTrustedUrl(context, 'https://www.astroziva.com/astrologer.php?$query');
+                          },
                         ),
                       ),
                     ],

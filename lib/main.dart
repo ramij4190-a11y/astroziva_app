@@ -134,7 +134,7 @@ class _MainShellState extends State<MainShell> {
         child: SafeArea(
           top: false,
           child: SizedBox(
-            height: 62,
+            height: 66,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: List.generate(navItems.length, (i) {
@@ -147,7 +147,8 @@ class _MainShellState extends State<MainShell> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 180),
                       curve: Curves.easeOutCubic,
-                      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+                      margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
                       decoration: active
                           ? BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
@@ -155,6 +156,7 @@ class _MainShellState extends State<MainShell> {
                             )
                           : null,
                       child: Column(
+                        mainAxisSize: MainAxisSize.min,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(
@@ -163,12 +165,18 @@ class _MainShellState extends State<MainShell> {
                             color: active ? AzColors.saffron : const Color(0xFF64748B),
                           ),
                           const SizedBox(height: 2),
-                          Text(
-                            item['label'] as String,
-                            style: TextStyle(
-                              fontSize: 10.5,
-                              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-                              color: active ? AzColors.saffron : const Color(0xFF64748B),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                item['label'] as String,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                                  color: active ? AzColors.saffron : const Color(0xFF64748B),
+                                ),
+                              ),
                             ),
                           ),
                         ],

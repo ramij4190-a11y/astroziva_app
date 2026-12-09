@@ -1,21 +1,20 @@
-import 'package:facebook_app_events/facebook_app_events.dart';
+import 'package:flutter/foundation.dart';
 
+/// Privacy-safe first-party analytics helper (no third-party AD_ID SDK tracking).
 class AnalyticsService {
-  static final FacebookAppEvents _fbEvents = FacebookAppEvents();
-
   static Future<void> logAppOpen() async {
-    await _fbEvents.logEvent(name: 'fb_mobile_activate_app');
+    debugPrint('AstroZiva Analytics: app_open');
   }
 
   static Future<void> logViewContent({required String contentType, required String contentId}) async {
-    await _fbEvents.logViewContent(type: contentType, id: contentId);
+    debugPrint('AstroZiva Analytics: view_content $contentType/$contentId');
   }
 
   static Future<void> logInitiateCheckout({required double amount, String currency = 'INR'}) async {
-    await _fbEvents.logInitiatedCheckout(totalPrice: amount, currency: currency);
+    debugPrint('AstroZiva Analytics: initiate_checkout $currency $amount');
   }
 
   static Future<void> logPurchase({required double amount, String currency = 'INR', Map<String, dynamic>? params}) async {
-    await _fbEvents.logPurchase(amount: amount, currency: currency, parameters: params);
+    debugPrint('AstroZiva Analytics: purchase $currency $amount');
   }
 }

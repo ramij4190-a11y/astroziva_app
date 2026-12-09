@@ -31,8 +31,10 @@ class AstroZivaSyncData {
 
 class SyncRepository {
   static AstroZivaSyncData? _cached;
+  static Future<AstroZivaSyncData> Function()? testLoader;
 
   static Future<AstroZivaSyncData> fetchHome({bool forceRefresh = false}) async {
+    if (testLoader != null) return testLoader!();
     if (!forceRefresh && _cached != null) return _cached!;
     final res = await ApiClient().client.get('/mobile_sync.php', queryParameters: {'action': 'home'});
     final data = res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};

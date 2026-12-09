@@ -1,4 +1,4 @@
-package com.example.astroziva_app
+package com.astroziva.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -106,6 +106,11 @@ class _KundliScreenState extends State<KundliScreen> {
                     child: Text(_result!, style: const TextStyle(fontSize: 13, height: 1.55, color: AzColors.textPrimary)),
                   ),
                 ],
+                const SizedBox(height: 14),
+                const Text(
+                  'Disclaimer: Vedic astrology tools provide spiritual and traditional guidance only and are not a substitute for licensed medical, legal, or financial advice.',
+                  style: TextStyle(fontSize: 11, height: 1.4, color: AzColors.textMuted),
+                ),
               ],
             ),
           ),

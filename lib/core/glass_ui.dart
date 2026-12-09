@@ -1,4 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+Future<void> launchTrustedUrl(BuildContext context, String rawUrl) async {
+  final uri = Uri.tryParse(rawUrl);
+  if (uri == null || uri.scheme.toLowerCase() != 'https') {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Only verified HTTPS links are permitted.')),
+      );
+    }
+    return;
+  }
+  final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  if (!launched && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open browser. Please visit astroziva.com.')),
+    );
+  }
+}
 
 class AzColors {
   static const Color bgCanvas = Color(0xFFF8FAFC);
@@ -195,12 +214,16 @@ class SaffronGlowButton extends StatelessWidget {
                   Icon(icon, color: Colors.white, size: fontSize + 3),
                   const SizedBox(width: 6),
                 ],
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    fontSize: fontSize,
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                      fontSize: fontSize,
+                    ),
                   ),
                 ),
               ],

@@ -41,7 +41,9 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
               label: 'Start $mode Now  →',
               onTap: () {
                 Navigator.pop(context);
-                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Connecting $mode with ${a['name']}...')));
+                final slug = (a['slug'] ?? '').toString().trim();
+                final query = slug.isNotEmpty ? 'slug=${Uri.encodeComponent(slug)}' : 'id=${a['id'] ?? 0}';
+                launchTrustedUrl(context, 'https://www.astroziva.com/astrologer.php?$query');
               },
             ),
           ],

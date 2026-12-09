@@ -1,0 +1,81 @@
+name: Build AstroZiva Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Test & Build Release APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Dart & Flutter dependencies
+        run: flutter pub get
+
+      - name: Run Flutter static analyzer
+        run: flutter analyze --no-fatal-infos
+
+      - name: Run Flutter widget tests
+        run: flutter test
+
+      - name: Configure optional release keystore from secrets
+        if: ${{ secrets.ASTROZIVA_KEYSTORE_B64 != '' }}
+        env:
+          ASTROZIVA_KEYSTORE_B64: ${{ secrets.ASTROZIVA_KEYSTORE_B64 }}
+          ASTROZIVA_KEY_ALIAS: ${{ secrets.ASTROZIVA_KEY_ALIAS }}
+          ASTROZIVA_STORE_PASS: ${{ secrets.ASTROZIVA_STORE_PASS }}
+          ASTROZIVA_KEY_PASS: ${{ secrets.ASTROZIVA_KEY_PASS }}
+        run: |
+          echo "$ASTROZIVA_KEYSTORE_B64" | base64 --decode > android/astroziva-upload.jks
+          cat <<EOF > android/key.properties
+          storePassword=$ASTROZIVA_STORE_PASS
+          keyPassword=$ASTROZIVA_KEY_PASS
+          keyAlias=$ASTROZIVA_KEY_ALIAS
+          storeFile=astroziva-upload.jks
+          EOF
+
+      - name: Build release Android APK
+        run: flutter build apk --release
+
+      - name: Rename release APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk AstroZiva-v1.0.0.apk
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AstroZiva-Android-APK
+          path: AstroZiva-v1.0.0.apk
+          retention-days: 90
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: AstroZiva Android APK (v1.0.0)
+          body: |
+            Official AstroZiva Android APK built automatically from `main`.
+            - Package ID: `com.astroziva.app`
+            - Android Target SDK: 35 (`minSdk 23`)
+            - Security: HTTPS-only, Hardware Encrypted Storage, Zero Ad-ID tracking
+          files: AstroZiva-v1.0.0.apk
+          prerelease: false
