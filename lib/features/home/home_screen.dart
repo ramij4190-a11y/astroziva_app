@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/app_data.dart';
 import '../../core/glass_ui.dart';
 import '../auth/login_screen.dart';
+import '../astrologers/astrologer_detail_screen.dart';
+import '../tools/mandir_detail_screen.dart';
+import '../tools/blog_detail_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigateTab;
@@ -15,7 +18,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late Future<AstroZivaSyncData> _future;
   final ScrollController _astroScroll = ScrollController();
-  final ScrollController _mallScroll = ScrollController();
 
   @override
   void initState() {
@@ -26,7 +28,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _astroScroll.dispose();
-    _mallScroll.dispose();
     super.dispose();
   }
 
@@ -34,6 +35,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!ctrl.hasClients) return;
     final target = (ctrl.offset + offset).clamp(0.0, ctrl.position.maxScrollExtent);
     ctrl.animateTo(target, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+  }
+
+  void _openAstroPage(Map<String, dynamic> a) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => AstrologerDetailScreen(astrologerId: (a['id'] as int?) ?? 0, initialSummary: a),
+    ));
   }
 
   void _showNotifications() {
@@ -60,118 +67,6 @@ class _HomeScreenState extends State<HomeScreen> {
               leading: CircleAvatar(backgroundColor: Color(0xFFF0FDF4), child: Icon(Icons.verified, color: AzColors.emerald)),
               title: Text('Verified Acharyas Online', style: TextStyle(fontWeight: FontWeight.w700, color: AzColors.textPrimary)),
               subtitle: Text('Instant Chat & Voice Call starting at ₹12/min.', style: TextStyle(color: AzColors.textSecondary)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _openAstroDetail(Map<String, dynamic> a) {
-    final online = a['is_online'] == true;
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
-      builder: (_) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(child: Container(width: 40, height: 4, decoration: BoxDecoration(color: const Color(0xFFCBD5E1), borderRadius: BorderRadius.circular(2)))),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(2.5),
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(colors: [Color(0xFFF97316), Color(0xFFEC4899), Color(0xFF8B5CF6)]),
-                  ),
-                  child: Container(
-                    padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: ClipOval(
-                      child: Image.network(
-                        (a['image'] ?? '').toString(),
-                        width: 66,
-                        height: 66,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const CircleAvatar(radius: 33, backgroundColor: Color(0xFFFFF7ED), child: Icon(Icons.person, color: AzColors.saffron, size: 30)),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(child: Text((a['name'] ?? '').toString(), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary))),
-                          const SizedBox(width: 5),
-                          const Icon(Icons.verified, color: Color(0xFF0284C7), size: 17),
-                        ],
-                      ),
-                      Text((a['designation'] ?? a['specialty'] ?? '').toString(), style: const TextStyle(fontSize: 13, color: AzColors.textSecondary)),
-                      const SizedBox(height: 4),
-                      Text('★ ${a['rating']} (${a['reviews_count']} reviews) • ${formatExp(a['experience'])}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.saffron)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: const Color(0xFFF8FAFC), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Languages: ${a['languages'] ?? 'Hindi, English'}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.textPrimary)),
-                  const SizedBox(height: 4),
-                  Text('Slots: ${a['available_slots'] ?? '11 AM - 6 PM'}', style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
-                  const SizedBox(height: 8),
-                  Text((a['bio'] ?? '').toString(), maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5, height: 1.5, color: AzColors.textSecondary)),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Starting Chat with ${a['name']} (₹${a['price_per_min']}/min)...')));
-                    },
-                    icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                    label: Text('Chat ₹${a['price_per_min']}/m'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AzColors.saffron,
-                      side: const BorderSide(color: AzColors.saffron, width: 1.4),
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SaffronGlowButton(
-                    icon: Icons.calendar_month,
-                    label: online ? 'Call Now' : 'Book Slot',
-                    onTap: () {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Connecting session with ${a['name']}...')));
-                    },
-                    padding: const EdgeInsets.symmetric(vertical: 13),
-                  ),
-                ),
-              ],
             ),
           ],
         ),
@@ -254,11 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
-        title: Image.asset('assets/images/logobanner.png', height: 28, fit: BoxFit.contain),
+      appBar: buildAzHeader(
         actions: [
           GestureDetector(
             onTap: () => widget.onNavigateTab(4),
@@ -266,15 +157,15 @@ class _HomeScreenState extends State<HomeScreen> {
               margin: const EdgeInsets.symmetric(vertical: 11),
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF7ED),
+                color: Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: const Color(0xFFFED7AA)),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.account_balance_wallet_rounded, size: 14, color: AzColors.saffron),
+                  Icon(Icons.account_balance_wallet_rounded, size: 14, color: Color(0xFFFACC15)),
                   SizedBox(width: 4),
-                  Text('₹250', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                  Text('₹250', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
                 ],
               ),
             ),
@@ -282,14 +173,14 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             icon: Stack(
               children: [
-                const Icon(Icons.notifications_none_rounded, color: AzColors.textPrimary),
-                Positioned(right: 1, top: 1, child: Container(width: 7, height: 7, decoration: const BoxDecoration(color: AzColors.saffron, shape: BoxShape.circle))),
+                const Icon(Icons.notifications_none_rounded, color: Colors.white),
+                Positioned(right: 1, top: 1, child: Container(width: 7, height: 7, decoration: const BoxDecoration(color: Color(0xFFFACC15), shape: BoxShape.circle))),
               ],
             ),
             onPressed: _showNotifications,
           ),
           IconButton(
-            icon: const Icon(Icons.account_circle_outlined, color: AzColors.textPrimary),
+            icon: const Icon(Icons.account_circle_outlined, color: Colors.white),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen())),
           ),
         ],
@@ -317,14 +208,14 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Icon(Icons.search_rounded, color: AzColors.saffron, size: 20),
                       SizedBox(width: 10),
-                      Expanded(child: Text('Search Astrologers, Love, Kundli, Mall...', style: TextStyle(color: AzColors.textMuted, fontSize: 13, fontWeight: FontWeight.w500))),
+                      Expanded(child: Text('Search Astrologers, Love, Kundli, Mandirs...', style: TextStyle(color: AzColors.textMuted, fontSize: 13, fontWeight: FontWeight.w500))),
                       Icon(Icons.tune_rounded, color: AzColors.textSecondary, size: 18),
                     ],
                   ),
                 ),
                 const SizedBox(height: 14),
 
-                // 2. Instagram-Style Stories Rail (Live Acharyas)
+                // 2. Instagram-Style Stories Rail (Live Acharyas -> Opens Single Astrologer Page)
                 if (data.astrologers.isNotEmpty) ...[
                   SizedBox(
                     height: 92,
@@ -338,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         final online = a['is_online'] == true;
                         final firstName = (a['name'] ?? '').toString().split(' ').take(2).join(' ');
                         return GestureDetector(
-                          onTap: () => _openAstroDetail(a),
+                          onTap: () => _openAstroPage(a),
                           child: SizedBox(
                             width: 68,
                             child: Column(
@@ -391,16 +282,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 12),
                 ],
 
-                // 3. Signature Editorial Hero Banner (Royal Plum contrast centerpiece on Pure White)
+                // 3. Signature Editorial Hero Banner
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF28183A), Color(0xFF4C1D95), Color(0xFF7C2D12)],
-                    ),
+                    gradient: AzColors.headerGradient,
                     boxShadow: [
                       BoxShadow(color: const Color(0xFF28183A).withValues(alpha: 0.22), blurRadius: 22, offset: const Offset(0, 10)),
                     ],
@@ -410,10 +297,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
+                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
                         child: const Text('✨ INDIA’S TRUSTED VEDIC PLATFORM', style: TextStyle(color: Color(0xFFFACC15), fontWeight: FontWeight.w800, fontSize: 10)),
                       ),
                       const SizedBox(height: 12),
@@ -438,9 +322,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 20),
 
-                // 4. Talk by Concern (Tight Compact Squircle Icon Grid)
+                // 4. Guidance by Concern (Tight Pastel Squircle Grid)
                 const SectionHeader(title: 'Guidance by Concern', subtitle: 'Choose what matters most today'),
                 GridView.count(
                   shrinkWrap: true,
@@ -473,10 +357,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
                 const SizedBox(height: 14),
 
-                // 5. Find the Right Astrologer (Swipeable + Quick Slide Arrows)
+                // 5. Find the Right Astrologer (Opens Full Single Astrologer Page!)
                 Row(
                   children: [
-                    const Expanded(child: SectionHeader(title: 'Top Vedic Astrologers', subtitle: 'Swipe or tap arrows to browse')),
+                    const Expanded(child: SectionHeader(title: 'Top Vedic Astrologers', subtitle: 'Tap any Acharya for full profile & slots')),
                     IconButton(
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.chevron_left_rounded, color: AzColors.textSecondary),
@@ -507,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: 174,
                           borderRadius: 22,
                           padding: const EdgeInsets.all(12),
-                          onTap: () => _openAstroDetail(a),
+                          onTap: () => _openAstroPage(a),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
@@ -553,16 +437,13 @@ class _HomeScreenState extends State<HomeScreen> {
                                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                 children: [
                                   Text('₹${a['price_per_min']}/min', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
-                                  GestureDetector(
-                                    onTap: () => _openAstroDetail(a),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                      decoration: BoxDecoration(
-                                        gradient: const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)]),
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: const Text('Chat', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)]),
+                                      borderRadius: BorderRadius.circular(999),
                                     ),
+                                    child: const Text('Profile', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
                                   ),
                                 ],
                               ),
@@ -572,7 +453,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                   ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
                 // 6. Got a Question? Let the Stars Answer
                 if (data.questionPackages.isNotEmpty) ...[
@@ -628,85 +509,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                 ],
 
-                // 7. AstroZiva Mall (Crisp E-Commerce Carousel + Arrows)
-                if (data.mallProducts.isNotEmpty) ...[
-                  Row(
-                    children: [
-                      Expanded(child: SectionHeader(title: 'AstroZiva Mall', subtitle: 'Energized Rudraksha & Vastu Remedies', actionLabel: 'Shop All', onAction: () => widget.onNavigateTab(2))),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.chevron_left_rounded, color: AzColors.textSecondary),
-                        onPressed: () => _scrollBy(_mallScroll, -220),
-                      ),
-                      IconButton(
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.chevron_right_rounded, color: AzColors.saffron),
-                        onPressed: () => _scrollBy(_mallScroll, 220),
-                      ),
-                    ],
-                  ),
-                  SizedBox(
-                    height: 222,
-                    child: ListView.separated(
-                      controller: _mallScroll,
-                      physics: const BouncingScrollPhysics(),
-                      scrollDirection: Axis.horizontal,
-                      itemCount: data.mallProducts.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
-                      itemBuilder: (_, i) {
-                        final mp = data.mallProducts[i];
-                        final imgUrl = (mp['image'] ?? '').toString();
-                        final price = (mp['price'] ?? '₹499').toString();
-                        final comparePrice = (mp['compare_price'] ?? '').toString();
-                        return GlassCard(
-                          width: 160,
-                          borderRadius: 18,
-                          padding: EdgeInsets.zero,
-                          onTap: () => widget.onNavigateTab(2),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(18)),
-                                  child: imgUrl.isNotEmpty
-                                      ? Image.network(imgUrl, width: double.infinity, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.diamond, color: AzColors.saffron, size: 32)))
-                                      : const Center(child: Icon(Icons.diamond, color: AzColors.saffron, size: 32)),
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text((mp['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AzColors.textPrimary)),
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        if (comparePrice.isNotEmpty) ...[
-                                          Text(comparePrice, style: const TextStyle(fontSize: 11, color: AzColors.textMuted, decoration: TextDecoration.lineThrough)),
-                                          const SizedBox(width: 6),
-                                        ],
-                                        Text(price, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AzColors.saffron)),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                ],
-
-                // 8. Free Astrology Tools (Pastel Bento Grid)
+                // 7. Free Astrology Tools (Pastel Bento Grid)
                 SectionHeader(title: 'Free Astrology Tools', subtitle: 'Instant Vedic reports & calculators', actionLabel: 'Open', onAction: () => widget.onNavigateTab(3)),
                 GridView.count(
                   shrinkWrap: true,
@@ -735,11 +541,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   )).toList(),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
-                // 9. Explore Sacred Mandirs
+                // 8. Explore Sacred Mandirs (Opens Single Mandir Page!)
                 if (data.mandirs.isNotEmpty) ...[
-                  const SectionHeader(title: 'Explore Sacred Mandirs', subtitle: 'History, timings & divine darshan'),
+                  SectionHeader(title: 'Explore Sacred Mandirs', subtitle: 'History, timings & divine darshan', actionLabel: 'All', onAction: () => widget.onNavigateTab(2)),
                   SizedBox(
                     height: 175,
                     child: ListView.separated(
@@ -749,63 +555,71 @@ class _HomeScreenState extends State<HomeScreen> {
                       separatorBuilder: (_, __) => const SizedBox(width: 12),
                       itemBuilder: (_, i) {
                         final m = data.mandirs[i];
-                        return Container(
-                          width: 218,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(20),
-                            boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(0, 6))],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                Image.network((m['image'] ?? '').toString(), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFFFFF7ED), child: const Icon(Icons.temple_hindu, color: AzColors.saffron, size: 36))),
-                                Container(
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.78)]),
+                        return GestureDetector(
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                            builder: (_) => MandirDetailScreen(mandirId: (m['id'] as int?) ?? 0, initialSummary: m),
+                          )),
+                          child: Container(
+                            width: 218,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(0, 6))],
+                            ),
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: Stack(
+                                fit: StackFit.expand,
+                                children: [
+                                  Image.network((m['image'] ?? '').toString(), fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(color: const Color(0xFFFFF7ED), child: const Icon(Icons.temple_hindu, color: AzColors.saffron, size: 36))),
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Colors.black.withValues(alpha: 0.78)]),
+                                    ),
                                   ),
-                                ),
-                                Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text((m['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Colors.white)),
-                                      const SizedBox(height: 3),
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(999),
-                                        child: BackdropFilter(
-                                          filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                            color: Colors.white.withValues(alpha: 0.22),
-                                            child: Text('📍 ${(m['location'] ?? '').toString()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w600)),
+                                  Padding(
+                                    padding: const EdgeInsets.all(12),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text((m['title'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Colors.white)),
+                                        const SizedBox(height: 3),
+                                        ClipRRect(
+                                          borderRadius: BorderRadius.circular(999),
+                                          child: BackdropFilter(
+                                            filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                              color: Colors.white.withValues(alpha: 0.22),
+                                              child: Text('📍 ${(m['location'] ?? '').toString()}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.white, fontWeight: FontWeight.w600)),
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         );
                       },
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                 ],
 
-                // 10. Spiritual Wisdom & Blogs
+                // 9. Spiritual Wisdom & Blogs (Opens Single Blog Page!)
                 if (data.blogs.isNotEmpty) ...[
-                  const SectionHeader(title: 'Spiritual Wisdom & Blogs', subtitle: 'Insights on Doshas, planets & rituals'),
+                  SectionHeader(title: 'Spiritual Wisdom & Blogs', subtitle: 'Insights on Doshas, planets & rituals', actionLabel: 'All', onAction: () => widget.onNavigateTab(2)),
                   ...data.blogs.take(4).map((b) => Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: GlassCard(
                       borderRadius: 16,
                       padding: const EdgeInsets.all(10),
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => BlogDetailScreen(blogId: (b['id'] as int?) ?? 0, initialSummary: b),
+                      )),
                       child: Row(
                         children: [
                           ClipRRect(
@@ -831,10 +645,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   )),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                 ],
 
-                // 11. Real People. Real Reviews.
+                // 10. Real People. Real Reviews.
                 const SectionHeader(title: 'Real People. Real Reviews.'),
                 SizedBox(
                   height: 122,
@@ -868,9 +682,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 20),
 
-                // 12. Expandable FAQs Accordion
+                // 11. Expandable FAQs Accordion
                 const SectionHeader(title: 'Frequently Asked Questions'),
                 ...data.faqs.map((f) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),

@@ -11,6 +11,41 @@ class AzColors {
   static const Color textSecondary = Color(0xFF475569);
   static const Color textMuted = Color(0xFF94A3B8);
   static const Color borderLight = Color(0xFFE2E8F0);
+  static const LinearGradient headerGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF28183A), Color(0xFF4C1D95), Color(0xFF7C2D12)],
+  );
+}
+
+PreferredSizeWidget buildAzHeader({
+  String? subtitle,
+  bool showBack = false,
+  List<Widget>? actions,
+}) {
+  return AppBar(
+    automaticallyImplyLeading: showBack,
+    iconTheme: const IconThemeData(color: Colors.white),
+    elevation: 0,
+    flexibleSpace: Container(decoration: const BoxDecoration(gradient: AzColors.headerGradient)),
+    title: Row(
+      children: [
+        Image.asset('assets/images/logomain.png', height: 28, fit: BoxFit.contain),
+        if (subtitle != null) ...[
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              subtitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 13.5, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ],
+    ),
+    actions: actions,
+  );
 }
 
 String formatExp(dynamic raw) {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/app_data.dart';
 import '../../core/glass_ui.dart';
+import 'astrologer_detail_screen.dart';
 
 class AstrologersScreen extends StatefulWidget {
   const AstrologersScreen({super.key});
@@ -55,17 +56,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
 
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
-        title: Row(
-          children: [
-            Image.asset('assets/images/logobanner.png', height: 24, fit: BoxFit.contain),
-            const SizedBox(width: 8),
-            const Text('• Astrologers', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AzColors.textSecondary)),
-          ],
-        ),
-      ),
+      appBar: buildAzHeader(subtitle: '• Astrologers'),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
         builder: (context, snap) {
@@ -143,6 +134,9 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                       child: GlassCard(
                         borderRadius: 18,
                         padding: const EdgeInsets.all(14),
+                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => AstrologerDetailScreen(astrologerId: (a['id'] as int?) ?? 0, initialSummary: a),
+                        )),
                         child: Row(
                           children: [
                             ClipOval(

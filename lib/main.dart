@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'core/glass_ui.dart';
 import 'features/home/home_screen.dart';
 import 'features/astrologers/astrologers_screen.dart';
-import 'features/mall/mall_screen.dart';
+import 'features/tools/mandirs_blogs_screen.dart';
 import 'features/kundli/kundli_screen.dart';
 import 'features/wallet/wallet_screen.dart';
 
@@ -103,7 +103,7 @@ class _MainShellState extends State<MainShell> {
     final screens = [
       HomeScreen(onNavigateTab: (i) => setState(() => _index = i)),
       const AstrologersScreen(),
-      const MallScreen(),
+      const MandirsBlogsScreen(),
       const KundliScreen(),
       const WalletScreen(),
     ];
@@ -111,7 +111,7 @@ class _MainShellState extends State<MainShell> {
     const navItems = [
       {'icon': Icons.home_rounded, 'label': 'Home'},
       {'icon': Icons.people_alt_rounded, 'label': 'Astros'},
-      {'icon': Icons.shopping_bag_rounded, 'label': 'Mall'},
+      {'icon': Icons.temple_hindu_rounded, 'label': 'Mandirs'},
       {'icon': Icons.auto_awesome_rounded, 'label': 'Kundli'},
       {'icon': Icons.account_balance_wallet_rounded, 'label': 'Wallet'},
     ];

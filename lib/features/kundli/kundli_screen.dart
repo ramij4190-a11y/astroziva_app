@@ -42,17 +42,7 @@ class _KundliScreenState extends State<KundliScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        bottom: PreferredSize(preferredSize: const Size.fromHeight(1), child: Container(height: 1, color: const Color(0xFFF1F5F9))),
-        title: Row(
-          children: [
-            Image.asset('assets/images/logobanner.png', height: 24, fit: BoxFit.contain),
-            const SizedBox(width: 8),
-            const Text('• Free Tools', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AzColors.textSecondary)),
-          ],
-        ),
-      ),
+      appBar: buildAzHeader(subtitle: '• Free Tools'),
       body: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),

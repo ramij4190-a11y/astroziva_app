@@ -62,10 +62,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return LightAmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: Colors.white.withValues(alpha: 0.90),
-          title: const Text('Login to AstroZiva', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
-        ),
+        appBar: buildAzHeader(showBack: true, subtitle: '• OTP Login'),
         body: Padding(
           padding: const EdgeInsets.all(20),
           child: GlassCard(
