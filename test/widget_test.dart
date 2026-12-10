@@ -34,11 +34,11 @@ void main() {
     await tester.pumpWidget(const AstroZivaApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('Choose Your Sacred Path'), findsOneWidget);
+    expect(find.text('Namaste 🙏'), findsOneWidget);
     expect(find.text('Astrology'), findsOneWidget);
     expect(find.text('Puja & Chadhawa'), findsOneWidget);
 
-    await tester.tap(find.text('Enter Puja Home  →'));
+    await tester.tap(find.text('Puja & Chadhawa'));
     await tester.pumpAndSettle();
     expect(find.text("Book Sacred Temple\nPujas in Your Gotra"), findsOneWidget);
 

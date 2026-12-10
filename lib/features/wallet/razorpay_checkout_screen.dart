@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:webview_flutter/webview_flutter.dart';
 import '../../core/glass_ui.dart';
+import '../../core/html_bridge_view.dart';
 
 class RazorpayCheckoutScreen extends StatefulWidget {
   final String keyId;
@@ -31,49 +31,22 @@ class RazorpayCheckoutScreen extends StatefulWidget {
 }
 
 class _RazorpayCheckoutScreenState extends State<RazorpayCheckoutScreen> {
-  late final WebViewController _controller;
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(Colors.white)
-      ..addJavaScriptChannel(
-        'RazorpayBridge',
-        onMessageReceived: (msg) {
-          try {
-            final decoded = jsonDecode(msg.message);
-            if (decoded is Map<String, dynamic> && mounted) {
-              if (decoded['status'] == 'success') {
-                Navigator.of(context).pop(decoded);
-              } else {
-                Navigator.of(context).pop(null);
-              }
-            }
-          } catch (_) {
-            if (mounted) Navigator.of(context).pop(null);
-          }
-        },
-      )
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (_) {
-            if (mounted) setState(() => _loading = false);
-          },
-          onNavigationRequest: (req) async {
-            final uri = Uri.tryParse(req.url);
-            if (uri != null && !['http', 'https', 'about', 'data', 'javascript'].contains(uri.scheme.toLowerCase())) {
-              // Launch native UPI / payment app cleanly (GPay, PhonePe, Paytm, BHIM)
-              await launchUrl(uri, mode: LaunchMode.externalApplication);
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
-          },
-        ),
-      )
-      ..loadHtmlString(_buildHtml(), baseUrl: 'https://www.astroziva.com');
+  Future<bool> _handleExternal(String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri != null && !['http', 'https', 'about', 'data', 'javascript'].contains(uri.scheme.toLowerCase())) {
+      Uri target = uri;
+      if (uri.scheme.toLowerCase() == 'intent') {
+        final m = RegExp(r'scheme=([a-zA-Z0-9+.-]+)').firstMatch(rawUrl);
+        final scheme = m?.group(1) ?? 'upi';
+        final cleaned = rawUrl.replaceFirst(RegExp(r'^intent://'), '$scheme://').split('#Intent;').first;
+        target = Uri.tryParse(cleaned) ?? uri;
+      }
+      try {
+        await launchUrl(target, mode: LaunchMode.externalApplication);
+      } catch (_) {}
+      return true;
+    }
+    return false;
   }
 
   String _buildHtml() {
@@ -100,36 +73,56 @@ class _RazorpayCheckoutScreenState extends State<RazorpayCheckoutScreen> {
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
     body { font-family: -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; background: #F8FAFC; color: #0F172A; }
-    .box { text-align: center; padding: 24px; }
+    .box { text-align: center; padding: 24px; max-width: 340px; }
+    button { margin-top: 12px; padding: 12px 22px; border: none; border-radius: 999px; background: #EA580C; color: #fff; font-weight: 700; font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="box">
-    <h3>Opening Secure Razorpay Checkout...</h3>
-    <p>Please do not press Back while payment is processing.</p>
+    <h3 id="msgTitle">Opening Secure Razorpay Checkout...</h3>
+    <p id="msgSub">Please do not press Back while payment is processing.</p>
+    <button id="retryBtn" style="display:none;" onclick="openCheckout()">Retry Payment</button>
   </div>
   <script>
-    window.onload = function () {
+    function openCheckout() {
+      if (typeof Razorpay === 'undefined') {
+        document.getElementById('msgTitle').innerText = 'Unable to load Razorpay';
+        document.getElementById('msgSub').innerText = 'Please check your internet connection and tap Retry.';
+        document.getElementById('retryBtn').style.display = 'inline-block';
+        return;
+      }
+      function postRzp(payload) {
+        var s = JSON.stringify(payload);
+        if (window.RazorpayBridge && window.RazorpayBridge.postMessage) {
+          window.RazorpayBridge.postMessage(s);
+        } else if (window.parent) {
+          window.parent.postMessage({ bridge: 'RazorpayBridge', payload: s }, '*');
+        }
+      }
       var opts = $options;
       opts.handler = function (response) {
-        RazorpayBridge.postMessage(JSON.stringify({
+        postRzp({
           status: 'success',
           razorpay_payment_id: response.razorpay_payment_id,
           razorpay_order_id: response.razorpay_order_id,
           razorpay_signature: response.razorpay_signature
-        }));
+        });
       };
       opts.modal = {
         ondismiss: function () {
-          RazorpayBridge.postMessage(JSON.stringify({ status: 'dismissed' }));
+          postRzp({ status: 'dismissed' });
         }
       };
       var rzp = new Razorpay(opts);
       rzp.on('payment.failed', function (resp) {
-        RazorpayBridge.postMessage(JSON.stringify({ status: 'failed', error: (resp.error && resp.error.description) || 'Payment failed' }));
+        postRzp({
+          status: 'failed',
+          error: (resp.error && resp.error.description) || 'Payment failed'
+        });
       });
       rzp.open();
-    };
+    }
+    window.onload = openCheckout;
   </script>
 </body>
 </html>
@@ -141,14 +134,15 @@ class _RazorpayCheckoutScreenState extends State<RazorpayCheckoutScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: buildAzHeader(showBack: true, subtitle: '• Secure Payment'),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: _controller),
-          if (_loading)
-            const Center(
-              child: CircularProgressIndicator(color: AzColors.saffron),
-            ),
-        ],
+      body: HtmlBridgeView(
+        html: _buildHtml(),
+        baseUrl: 'https://www.astroziva.com',
+        channelName: 'RazorpayBridge',
+        backgroundColor: Colors.white,
+        onExternalNavigation: _handleExternal,
+        onMessage: (decoded) {
+          if (mounted) Navigator.of(context).pop(decoded);
+        },
       ),
     );
   }

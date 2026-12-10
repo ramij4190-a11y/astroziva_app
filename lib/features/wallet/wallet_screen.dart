@@ -53,11 +53,12 @@ class _WalletScreenState extends State<WalletScreen> {
         ),
       );
 
-      if (paymentRes == null) {
+      if (paymentRes == null || paymentRes['status'] != 'success') {
         if (mounted) {
           setState(() => _processing = false);
+          final err = paymentRes?['error']?.toString();
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Payment cancelled.')),
+            SnackBar(content: Text(err != null && err.isNotEmpty ? err : 'Payment cancelled.')),
           );
         }
         return;

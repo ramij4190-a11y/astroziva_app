@@ -229,7 +229,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       );
-      if (payRes == null || !mounted) return;
+      if (payRes == null || payRes['status'] != 'success' || !mounted) {
+        if (mounted && payRes?['error'] != null) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(payRes!['error'].toString())));
+        }
+        return;
+      }
       final vRes = await ApiClient().client.post(
         '/mobile_app.php',
         queryParameters: {'action': 'booking_verify_payment'},

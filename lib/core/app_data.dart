@@ -84,6 +84,12 @@ class SyncRepository {
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
   }
 
+  static Future<List<Map<String, dynamic>>> fetchPujaChadhawas(int pujaId) async {
+    final res = await ApiClient().client.get('/mobile_sync.php', queryParameters: {'action': 'puja_chadhawas', 'puja_id': pujaId});
+    final data = res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
+    return (data['chadhawas'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+  }
+
   static Future<Map<String, dynamic>> fetchAstrologerDetail(int id) async {
     final res = await ApiClient().client.get('/mobile_sync.php', queryParameters: {'action': 'astrologer_detail', 'id': id});
     return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};

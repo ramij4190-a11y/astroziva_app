@@ -52,6 +52,32 @@ Future<void> showBookChadhawaSheet(
   );
 }
 
+Future<void> showBookChadhawaCartSheet(
+  BuildContext context, {
+  required Map<String, dynamic> puja,
+  required List<Map<String, dynamic>> items,
+  required int totalAmount,
+}) async {
+  if (items.isEmpty) return;
+  final ok = await ensureLoggedIn(context);
+  if (!ok || !context.mounted) return;
+  final firstId = (items.first['id'] as num?)?.toInt() ?? 0;
+  final names = items.map((e) => (e['title'] ?? '').toString()).where((s) => s.isNotEmpty).join(', ');
+  await showModalBottomSheet(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+    builder: (_) => _SankalpCheckoutSheet(
+      serviceType: 'chadhawa',
+      title: '${puja['name'] ?? 'Temple'} Chadhawa (${items.length} Sevas)',
+      subtitle: names.isNotEmpty ? names : (puja['temple_name'] ?? 'Consecrated Temple').toString(),
+      itemId: firstId,
+      amount: totalAmount,
+    ),
+  );
+}
+
 class _SankalpCheckoutSheet extends StatefulWidget {
   final String serviceType; // 'puja' | 'chadhawa'
   final String title;
@@ -162,8 +188,14 @@ class _SankalpCheckoutSheetState extends State<_SankalpCheckoutSheet> {
           ),
         ),
       );
-      if (payRes == null || !mounted) {
-        if (mounted) setState(() => _submitting = false);
+      if (payRes == null || payRes['status'] != 'success' || !mounted) {
+        if (mounted) {
+          setState(() => _submitting = false);
+          final err = payRes?['error']?.toString();
+          if (err != null && err.isNotEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+          }
+        }
         return;
       }
 

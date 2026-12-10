@@ -181,8 +181,14 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
         ),
       );
 
-      if (payRes == null) {
-        if (mounted) setState(() => _submitting = false);
+      if (payRes == null || payRes['status'] != 'success') {
+        if (mounted) {
+          setState(() => _submitting = false);
+          final err = payRes?['error']?.toString();
+          if (err != null && err.isNotEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+          }
+        }
         return;
       }
 

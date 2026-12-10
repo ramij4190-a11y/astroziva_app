@@ -9,135 +9,153 @@ class PortalChoiceScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LightAmbientBackground(
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: SafeArea(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      gradient: AzColors.headerGradient,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AzColors.royalPlum.withValues(alpha: 0.16),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color(0xFFEA580C),
+              Color(0xFFF97316),
+              Color(0xFFFB923C),
+            ],
+          ),
+        ),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -70,
+              right: -50,
+              child: Container(
+                width: 220,
+                height: 220,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.10),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: -80,
+              left: -60,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF7C2D12).withValues(alpha: 0.16),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Image.asset(
+                          'assets/images/logobanner.png',
+                          height: 40,
+                          fit: BoxFit.contain,
                         ),
-                      ],
-                    ),
-                    child: Image.asset('assets/images/logomain.png', height: 24, fit: BoxFit.contain),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                const Text(
-                  'Choose Your Sacred Path',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                    color: AzColors.textPrimary,
-                    letterSpacing: -0.4,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                const Text(
-                  'Switch anytime from the top bar inside the app',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AzColors.textSecondary),
-                ),
-                const SizedBox(height: 14),
-
-                // Option 1: Astrology Portal
-                _PortalCard(
-                  badge: 'LIVE VEDIC GUIDANCE',
-                  icon: '✨',
-                  title: 'Astrology',
-                  subtitle: 'Verified Vedic Astrologers, Live Chat & Call, Free Janam Kundli & Ask Pandit Ji.',
-                  highlights: const ['Chat & Call', 'Free Kundli', 'Ask Question'],
-                  ctaLabel: 'Enter Astrology Home  →',
-                  gradient: const [Color(0xFF28183A), Color(0xFF4C1D95)],
-                  accentColor: const Color(0xFFFACC15),
-                  onTap: () => onSelectWorld(AppWorld.astrology),
-                ),
-                const SizedBox(height: 12),
-
-                // Option 2: Puja Portal
-                _PortalCard(
-                  badge: 'TEMPLE SEVA & SANKALP',
-                  icon: '🪔',
-                  title: 'Puja & Chadhawa',
-                  subtitle: 'Book consecrated Temple Pujas in your Gotra, Chadhawa offerings & Prasad.',
-                  highlights: const ['19+ Temples', 'Gotra Sankalp', 'Chadhawa'],
-                  ctaLabel: 'Enter Puja Home  →',
-                  gradient: const [Color(0xFF7C2D12), Color(0xFFEA580C)],
-                  accentColor: const Color(0xFFFEF08A),
-                  onTap: () => onSelectWorld(AppWorld.puja),
-                ),
-                const SizedBox(height: 14),
-
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AzColors.borderLight),
                       ),
-                      child: const Row(
+                      const SizedBox(height: 24),
+                      const Text(
+                        'Namaste 🙏',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 25,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'What would you like to explore today?',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white.withValues(alpha: 0.92),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // 1. Astrology Card (Clean, calm & easy to read)
+                      _SimplePortalCard(
+                        emoji: '✨',
+                        title: 'Astrology',
+                        subtitle: 'Talk to Vedic astrologers & free Kundli',
+                        iconBg: const Color(0xFFF3E8FF),
+                        accentColor: AzColors.royalPlum,
+                        onTap: () => onSelectWorld(AppWorld.astrology),
+                      ),
+                      const SizedBox(height: 16),
+
+                      // 2. Puja & Chadhawa Card (Clean, calm & easy to read)
+                      _SimplePortalCard(
+                        emoji: '🪔',
+                        title: 'Puja & Chadhawa',
+                        subtitle: 'Book temple puja, sankalp & prasad',
+                        iconBg: const Color(0xFFFFEDD5),
+                        accentColor: AzColors.saffron,
+                        onTap: () => onSelectWorld(AppWorld.puja),
+                      ),
+                      const SizedBox(height: 24),
+
+                      Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.verified_user_rounded, size: 16, color: AzColors.emerald),
-                          SizedBox(width: 8),
+                          Icon(
+                            Icons.verified_user_rounded,
+                            size: 15,
+                            color: Colors.white.withValues(alpha: 0.95),
+                          ),
+                          const SizedBox(width: 6),
                           Flexible(
                             child: Text(
-                              '50,000+ Devotees • 100% Private & Secure Payments',
-                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
+                              '100% Private • Trusted by 50,000+ Families',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white.withValues(alpha: 0.92),
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _PortalCard extends StatelessWidget {
-  final String badge;
-  final String icon;
+class _SimplePortalCard extends StatelessWidget {
+  final String emoji;
   final String title;
   final String subtitle;
-  final List<String> highlights;
-  final String ctaLabel;
-  final List<Color> gradient;
+  final Color iconBg;
   final Color accentColor;
   final VoidCallback onTap;
 
-  const _PortalCard({
-    required this.badge,
-    required this.icon,
+  const _SimplePortalCard({
+    required this.emoji,
     required this.title,
     required this.subtitle,
-    required this.highlights,
-    required this.ctaLabel,
-    required this.gradient,
+    required this.iconBg,
     required this.accentColor,
     required this.onTap,
   });
@@ -146,77 +164,77 @@ class _PortalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return GestureDetector(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(15),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: gradient),
-          boxShadow: [
-            BoxShadow(
-              color: gradient.first.withValues(alpha: 0.22),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(badge, style: TextStyle(color: accentColor, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.4)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.96),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: Colors.white, width: 1.5),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF7C2D12).withValues(alpha: 0.16),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
                 ),
-                Text(icon, style: const TextStyle(fontSize: 22)),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: -0.3),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              subtitle,
-              style: TextStyle(fontSize: 11.8, color: Colors.white.withValues(alpha: 0.88), height: 1.38),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: highlights
-                  .map((h) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: iconBg,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Text(emoji, style: const TextStyle(fontSize: 28)),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AzColors.textPrimary,
+                          letterSpacing: -0.2,
                         ),
-                        child: Text(h, style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
-                      ))
-                  .toList(),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: AzColors.textSecondary,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Container(
+                  width: 36,
+                  height: 36,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.arrow_forward_ios_rounded, size: 15, color: accentColor),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                ctaLabel,
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: gradient.first),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

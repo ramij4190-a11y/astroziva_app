@@ -10,6 +10,7 @@ import 'features/astrologers/astrologers_screen.dart';
 import 'features/puja/puja_home_screen.dart';
 import 'features/puja/pujas_list_screen.dart';
 import 'features/puja/chadhawa_screen.dart';
+import 'features/puja/puja_temples_screen.dart';
 import 'features/tools/mandirs_blogs_screen.dart';
 import 'features/kundli/kundli_screen.dart';
 import 'features/wallet/wallet_screen.dart';
@@ -105,6 +106,7 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   AppWorld? _world;
   int _index = 0;
+  String _pujaFilter = 'All';
 
   @override
   void initState() {
@@ -139,10 +141,24 @@ class _MainShellState extends State<MainShell> {
     final isPuja = _world == AppWorld.puja;
     final screens = isPuja
         ? [
-            PujaHomeScreen(onNavigateTab: (i) => setState(() => _index = i), onSwitchWorld: _switchWorld),
-            PujasListScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            PujaHomeScreen(
+              onNavigateTab: (i) => setState(() => _index = i),
+              onSwitchWorld: _switchWorld,
+              onSelectCategory: (cat) => setState(() {
+                _pujaFilter = cat;
+                _index = 1;
+              }),
+            ),
+            PujasListScreen(activeWorld: _world, onSwitchWorld: _switchWorld, initialFilter: _pujaFilter),
             ChadhawaScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
-            MandirsBlogsScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            PujaTemplesScreen(
+              activeWorld: _world,
+              onSwitchWorld: _switchWorld,
+              onExplorePujas: () => setState(() {
+                _pujaFilter = 'All';
+                _index = 1;
+              }),
+            ),
             WalletScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
           ]
         : [

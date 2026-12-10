@@ -123,6 +123,38 @@ class AuthService {
     }
   }
 
+  static Future<AzUser> authWithFirebaseOtp({
+    required String firebaseIdToken,
+    required String phone,
+    String name = '',
+    String email = '',
+  }) async {
+    try {
+      final res = await ApiClient().client.post(
+        '/mobile_app.php',
+        queryParameters: {'action': 'auth_firebase_otp'},
+        data: {
+          'firebase_id_token': firebaseIdToken,
+          'phone': phone,
+          'name': name,
+          'email': email,
+        },
+      );
+      final data = res.data as Map<String, dynamic>;
+      if (data['success'] != true || (data['token'] ?? '').toString().isEmpty) {
+        throw Exception(data['error'] ?? 'OTP verification failed');
+      }
+      await ApiClient.storage.write(key: 'jwt_token', value: data['token'].toString());
+      final user = AzUser.fromJson(Map<String, dynamic>.from(data['user'] as Map));
+      await ApiClient.storage.write(key: 'user_phone', value: user.phone);
+      currentUser.value = user;
+      await refreshProfile();
+      return user;
+    } catch (e) {
+      throw Exception(ApiClient.formatError(e));
+    }
+  }
+
   static Future<void> refreshProfile() async {
     try {
       final res = await ApiClient().client.get('/mobile_app.php', queryParameters: {'action': 'profile'});

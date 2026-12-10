@@ -10,11 +10,13 @@ import 'puja_detail_screen.dart';
 class PujaHomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigateTab;
   final ValueChanged<AppWorld> onSwitchWorld;
+  final ValueChanged<String>? onSelectCategory;
 
   const PujaHomeScreen({
     super.key,
     required this.onNavigateTab,
     required this.onSwitchWorld,
+    this.onSelectCategory,
   });
 
   @override
@@ -250,7 +252,16 @@ class _PujaHomeScreenState extends State<PujaHomeScreen> {
                   crossAxisSpacing: 10,
                   childAspectRatio: 1.04,
                   children: intentions.map((c) => GestureDetector(
-                    onTap: () => widget.onNavigateTab(c['label'] == 'Chadhawa' ? 2 : 1),
+                    onTap: () {
+                      final label = c['label'] as String;
+                      if (label == 'Chadhawa') {
+                        widget.onNavigateTab(2);
+                      } else if (widget.onSelectCategory != null) {
+                        widget.onSelectCategory!(label);
+                      } else {
+                        widget.onNavigateTab(1);
+                      }
+                    },
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -321,7 +332,7 @@ class _PujaHomeScreenState extends State<PujaHomeScreen> {
                                       height: 118,
                                       width: double.infinity,
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(height: 118, color: const Color(0xFFFFF7ED), child: const Icon(Icons.temple_hindu, color: AzColors.saffron, size: 36)),
+                                      errorBuilder: (_, __, ___) => Container(height: 118, width: double.infinity, color: const Color(0xFFFFF7ED), child: const Center(child: Icon(Icons.temple_hindu, color: AzColors.saffron, size: 36))),
                                     ),
                                     Positioned(
                                       left: 8,
@@ -404,7 +415,7 @@ class _PujaHomeScreenState extends State<PujaHomeScreen> {
                                   height: 82,
                                   width: double.infinity,
                                   fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(height: 82, color: const Color(0xFFFFF7ED), child: const Icon(Icons.local_florist, color: AzColors.saffron)),
+                                  errorBuilder: (_, __, ___) => Container(height: 82, width: double.infinity, color: const Color(0xFFFFF7ED), child: const Center(child: Icon(Icons.local_florist, color: AzColors.saffron))),
                                 ),
                               ),
                               Text((c['title'] ?? '').toString(), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: AzColors.textPrimary)),
