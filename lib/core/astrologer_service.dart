@@ -6,6 +6,12 @@ class AstrologerService {
   static const _tokenKey = 'az_astro_token';
   static final ValueNotifier<Map<String, dynamic>?> currentAstro = ValueNotifier(null);
   static String? _token;
+  static final Dio _dio = Dio(BaseOptions(
+    baseUrl: ApiClient.baseUrl,
+    connectTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 15),
+    headers: {'Accept': 'application/json'},
+  ));
 
   static Future<String?> getToken() async {
     if (_token != null && _token!.isNotEmpty) return _token;
@@ -18,12 +24,17 @@ class AstrologerService {
   static Future<Options> _authOptions() async {
     final t = await getToken();
     return Options(
-      headers: t != null && t.isNotEmpty ? {'Authorization': 'Bearer $t'} : {},
+      headers: t != null && t.isNotEmpty
+          ? {
+              'Authorization': 'Bearer $t',
+              'X-Auth-Token': t,
+            }
+          : {},
     );
   }
 
   static Future<Map<String, dynamic>> login(String username, String password) async {
-    final res = await ApiClient().client.post(
+    final res = await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'login'},
       data: {'username': username.trim(), 'password': password},
@@ -50,20 +61,27 @@ class AstrologerService {
   }
 
   static Future<Map<String, dynamic>> fetchDashboard() async {
-    final res = await ApiClient().client.get(
-      '/astrologer_mobile.php',
-      queryParameters: {'action': 'dashboard'},
-      options: await _authOptions(),
-    );
-    final data = res.data as Map<String, dynamic>;
-    if (data['astrologer'] is Map<String, dynamic>) {
-      currentAstro.value = data['astrologer'] as Map<String, dynamic>;
+    try {
+      final res = await _dio.get(
+        '/astrologer_mobile.php',
+        queryParameters: {'action': 'dashboard'},
+        options: await _authOptions(),
+      );
+      final data = res.data as Map<String, dynamic>;
+      if (data['astrologer'] is Map<String, dynamic>) {
+        currentAstro.value = data['astrologer'] as Map<String, dynamic>;
+      }
+      return data;
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        await logout();
+      }
+      rethrow;
     }
-    return data;
   }
 
   static Future<bool> toggleOnline(bool isOnline) async {
-    final res = await ApiClient().client.post(
+    final res = await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'toggle_online'},
       data: {'is_online': isOnline},
@@ -77,7 +95,7 @@ class AstrologerService {
     required String status,
     required String notes,
   }) async {
-    final res = await ApiClient().client.post(
+    final res = await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'update_consultation'},
       data: {
@@ -94,7 +112,7 @@ class AstrologerService {
     required int questionId,
     required String answerText,
   }) async {
-    final res = await ApiClient().client.post(
+    final res = await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'answer_question'},
       data: {'question_id': questionId, 'answer_text': answerText},
@@ -104,7 +122,7 @@ class AstrologerService {
   }
 
   static Future<Map<String, dynamic>> fetchChatMessages(int sessionId) async {
-    final res = await ApiClient().client.get(
+    final res = await _dio.get(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'chat_messages', 'session_id': sessionId},
       options: await _authOptions(),
@@ -113,7 +131,7 @@ class AstrologerService {
   }
 
   static Future<void> sendChatMessage(int sessionId, String message) async {
-    await ApiClient().client.post(
+    await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'chat_send'},
       data: {'session_id': sessionId, 'message': message},
@@ -122,7 +140,7 @@ class AstrologerService {
   }
 
   static Future<void> updateChatStatus(int sessionId, String status) async {
-    await ApiClient().client.post(
+    await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'chat_status'},
       data: {'session_id': sessionId, 'status': status},
@@ -139,7 +157,7 @@ class AstrologerService {
     String ifscCode = '',
     String accountHolderName = '',
   }) async {
-    final res = await ApiClient().client.post(
+    final res = await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'request_payout'},
       data: {
@@ -157,7 +175,7 @@ class AstrologerService {
   }
 
   static Future<void> saveSlots(String slots) async {
-    await ApiClient().client.post(
+    await _dio.post(
       '/astrologer_mobile.php',
       queryParameters: {'action': 'save_slots'},
       data: {'available_slots': slots},
@@ -166,7 +184,7 @@ class AstrologerService {
   }
 
   static Future<Map<String, dynamic>> fetchClientHistory({int? sessionId, String? orderId}) async {
-    final res = await ApiClient().client.get(
+    final res = await _dio.get(
       '/astrologer_mobile.php',
       queryParameters: {
         'action': 'client_history',
