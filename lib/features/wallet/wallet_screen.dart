@@ -240,18 +240,29 @@ class _WalletScreenState extends State<WalletScreen> {
                                   ],
                                 ),
                               ),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
-                                  Text('₹${pb['total_amount'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
-                                  Container(
-                                    margin: const EdgeInsets.only(top: 4),
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(999)),
-                                    child: Text((pb['payment_status'] ?? 'PAID').toString().toUpperCase(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AzColors.emerald)),
-                                  ),
-                                ],
-                              ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text('₹${pb['total_amount'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                                    Builder(builder: (_) {
+                                      final ps = (pb['payment_status'] ?? 'PAID').toString().toUpperCase();
+                                      final st = (pb['status'] ?? '').toString().toUpperCase();
+                                      final isRef = ps == 'REFUNDED' || st == 'REFUNDED';
+                                      return Container(
+                                        margin: const EdgeInsets.only(top: 4),
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: isRef ? const Color(0xFFFCE7F3) : const Color(0xFFDCFCE7),
+                                          borderRadius: BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          isRef ? 'REFUNDED' : ps,
+                                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: isRef ? const Color(0xFFBE185D) : AzColors.emerald),
+                                        ),
+                                      );
+                                    }),
+                                  ],
+                                ),
                             ],
                           ),
                         ),
@@ -282,16 +293,31 @@ class _WalletScreenState extends State<WalletScreen> {
                           ),
                         ),
                       )),
-                  ...bookings.map((b) => Padding(
+                  ...bookings.map((b) {
+                    final st = (b['status'] ?? 'paid').toString().toLowerCase();
+                    final isRefunded = st == 'refunded';
+                    final isFailed = st == 'failed';
+                    final isWallet = (b['razorpay_order_id'] ?? '').toString().toLowerCase() == 'wallet_pay';
+                    final badgeBg = isRefunded
+                        ? const Color(0xFFFCE7F3)
+                        : (isFailed ? const Color(0xFFFEE2E2) : const Color(0xFFDCFCE7));
+                    final badgeFg = isRefunded
+                        ? const Color(0xFFBE185D)
+                        : (isFailed ? const Color(0xFFDC2626) : AzColors.emerald);
+                    return Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: GlassCard(
                           borderRadius: 16,
                           padding: const EdgeInsets.all(14),
                           child: Row(
                             children: [
-                              const CircleAvatar(
-                                backgroundColor: Color(0xFFFFF7ED),
-                                child: Icon(Icons.event_available_rounded, color: AzColors.saffron, size: 20),
+                              CircleAvatar(
+                                backgroundColor: isRefunded ? const Color(0xFFFCE7F3) : const Color(0xFFFFF7ED),
+                                child: Icon(
+                                  isRefunded ? Icons.replay_rounded : Icons.event_available_rounded,
+                                  color: isRefunded ? const Color(0xFFBE185D) : AzColors.saffron,
+                                  size: 20,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -300,7 +326,12 @@ class _WalletScreenState extends State<WalletScreen> {
                                   children: [
                                     Text((b['astrologer'] ?? 'Consultation').toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
                                     Text('${b['consultation_mode'] ?? 'Chat'} • ${b['preferred_date'] ?? ''} ${b['preferred_slot'] ?? ''}', style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
-                                    Text('Order: ${b['order_id'] ?? ''}', style: const TextStyle(fontSize: 10.5, color: AzColors.textMuted)),
+                                    Text(
+                                      isRefunded
+                                          ? 'Order: ${b['order_id'] ?? ''} • ${isWallet ? 'Credited to Wallet' : 'Refunded via Razorpay'}'
+                                          : 'Order: ${b['order_id'] ?? ''}',
+                                      style: TextStyle(fontSize: 10.5, color: isRefunded ? const Color(0xFFBE185D) : AzColors.textMuted, fontWeight: isRefunded ? FontWeight.w700 : FontWeight.normal),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -311,15 +342,16 @@ class _WalletScreenState extends State<WalletScreen> {
                                   Container(
                                     margin: const EdgeInsets.only(top: 4),
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                    decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(999)),
-                                    child: Text((b['status'] ?? 'paid').toString().toUpperCase(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AzColors.emerald)),
+                                    decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(999)),
+                                    child: Text(st.toUpperCase(), style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: badgeFg)),
                                   ),
                                 ],
                               ),
                             ],
                           ),
                         ),
-                      )),
+                      );
+                  }),
                   ...questions.map((q) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: GlassCard(
