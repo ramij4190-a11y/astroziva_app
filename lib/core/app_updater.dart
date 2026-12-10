@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +25,7 @@ class AppUpdater {
     try {
       final infoRaw = await _channel.invokeMethod<Map>('getAppInfo');
       final currentBuild = (infoRaw?['buildNumber'] as num?)?.toInt() ?? 1;
+      final currentVersion = (infoRaw?['version'] ?? '1.0.0').toString();
       final res = await ApiClient().client.get('/mobile_app.php', queryParameters: {'action': 'app_update'});
       if (res.data is! Map<String, dynamic> || res.data['success'] != true) return;
       final d = res.data as Map<String, dynamic>;
@@ -37,7 +39,10 @@ class AppUpdater {
         if (!context.mounted) return;
         await _showUpdateDialog(
           context,
+          currentVersion: currentVersion,
+          currentBuild: currentBuild,
           version: latestVersion,
+          latestBuild: latestBuild,
           notes: notes,
           apkUrl: apkUrl,
           force: force,
@@ -58,7 +63,10 @@ class AppUpdater {
 
   static Future<void> _showUpdateDialog(
     BuildContext context, {
+    required String currentVersion,
+    required int currentBuild,
     required String version,
+    required int latestBuild,
     required String notes,
     required String apkUrl,
     required bool force,
@@ -97,10 +105,16 @@ class AppUpdater {
             });
             try {
               final cacheDir = await _channel.invokeMethod<String>('getCacheDir');
-              final savePath = '$cacheDir/astroziva_update.apk';
+              final savePath = '$cacheDir/astroziva_update_b$latestBuild.apk';
+              final oldFile = File(savePath);
+              if (oldFile.existsSync()) {
+                oldFile.deleteSync();
+              }
+              final dlUrl = apkUrl.contains('?') ? '$apkUrl&v=$latestBuild' : '$apkUrl?v=$latestBuild';
               await Dio().download(
-                apkUrl,
+                dlUrl,
                 savePath,
+                options: Options(headers: {'Cache-Control': 'no-cache'}),
                 onReceiveProgress: (recv, total) {
                   if (total > 0 && ctx.mounted) {
                     setD(() {
@@ -143,6 +157,11 @@ class AppUpdater {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    'Installed: v$currentVersion (Build $currentBuild)  →  New: v$version (Build $latestBuild)',
+                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.saffron),
+                  ),
+                  const SizedBox(height: 8),
                   Text(notes, style: const TextStyle(fontSize: 13, color: AzColors.textSecondary, height: 1.45)),
                   if (downloading || status.isNotEmpty) ...[
                     const SizedBox(height: 14),
