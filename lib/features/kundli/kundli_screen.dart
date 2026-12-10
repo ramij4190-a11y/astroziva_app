@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import '../../core/glass_ui.dart';
 
 class KundliScreen extends StatefulWidget {
-  const KundliScreen({super.key});
+  final AppWorld? activeWorld;
+  final ValueChanged<AppWorld>? onSwitchWorld;
+
+  const KundliScreen({super.key, this.activeWorld, this.onSwitchWorld});
 
   @override
   State<KundliScreen> createState() => _KundliScreenState();
@@ -42,7 +45,11 @@ class _KundliScreenState extends State<KundliScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,
-      appBar: buildAzHeader(subtitle: '• Free Tools'),
+      appBar: buildAzHeader(
+        subtitle: '• Free Tools',
+        activeWorld: widget.activeWorld,
+        onSwitchWorld: widget.onSwitchWorld,
+      ),
       body: ListView(
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),

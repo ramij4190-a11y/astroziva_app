@@ -5,7 +5,10 @@ import 'astrologer_detail_screen.dart';
 import 'book_consultation_sheet.dart';
 
 class AstrologersScreen extends StatefulWidget {
-  const AstrologersScreen({super.key});
+  final AppWorld? activeWorld;
+  final ValueChanged<AppWorld>? onSwitchWorld;
+
+  const AstrologersScreen({super.key, this.activeWorld, this.onSwitchWorld});
 
   @override
   State<AstrologersScreen> createState() => _AstrologersScreenState();
@@ -32,7 +35,11 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
 
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,
-      appBar: buildAzHeader(subtitle: '• Astrologers'),
+      appBar: buildAzHeader(
+        subtitle: '• Astrologers',
+        activeWorld: widget.activeWorld,
+        onSwitchWorld: widget.onSwitchWorld,
+      ),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
         builder: (context, snap) {

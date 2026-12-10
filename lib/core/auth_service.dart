@@ -62,6 +62,8 @@ class AuthService {
   static List<Map<String, dynamic>> transactions = [];
   static List<Map<String, dynamic>> bookings = [];
   static List<Map<String, dynamic>> questionOrders = [];
+  static List<Map<String, dynamic>> pujaBookings = [];
+  static List<Map<String, dynamic>> chadhawaOrders = [];
 
   static Future<void> init() async {
     ApiClient.onUnauthorized = () {
@@ -69,6 +71,8 @@ class AuthService {
       transactions = [];
       bookings = [];
       questionOrders = [];
+      pujaBookings = [];
+      chadhawaOrders = [];
     };
     try {
       final cfgRes = await ApiClient().client.get('/mobile_app.php', queryParameters: {'action': 'config'});
@@ -128,6 +132,8 @@ class AuthService {
         transactions = _listOf(d['transactions']);
         bookings = _listOf(d['bookings']);
         questionOrders = _listOf(d['question_orders']);
+        pujaBookings = _listOf(d['puja_bookings']);
+        chadhawaOrders = _listOf(d['chadhawa_orders']);
       }
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
@@ -135,6 +141,8 @@ class AuthService {
         transactions = [];
         bookings = [];
         questionOrders = [];
+        pujaBookings = [];
+        chadhawaOrders = [];
       }
     } catch (_) {}
   }
@@ -162,6 +170,8 @@ class AuthService {
     transactions = [];
     bookings = [];
     questionOrders = [];
+    pujaBookings = [];
+    chadhawaOrders = [];
   }
 
   static void setUser(Map<String, dynamic> rawUser) {

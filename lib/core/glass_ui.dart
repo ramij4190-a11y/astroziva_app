@@ -37,19 +37,25 @@ class AzColors {
   );
 }
 
+enum AppWorld { astrology, puja }
+
 PreferredSizeWidget buildAzHeader({
   String? subtitle,
   bool showBack = false,
   List<Widget>? actions,
+  AppWorld? activeWorld,
+  ValueChanged<AppWorld>? onSwitchWorld,
 }) {
+  final hasSwitcher = activeWorld != null && onSwitchWorld != null;
   return AppBar(
     automaticallyImplyLeading: showBack,
     iconTheme: const IconThemeData(color: Colors.white),
     elevation: 0,
+    toolbarHeight: 54,
     flexibleSpace: Container(decoration: const BoxDecoration(gradient: AzColors.headerGradient)),
     title: Row(
       children: [
-        Image.asset('assets/images/logomain.png', height: 28, fit: BoxFit.contain),
+        Image.asset('assets/images/logomain.png', height: 26, fit: BoxFit.contain),
         if (subtitle != null) ...[
           const SizedBox(width: 8),
           Flexible(
@@ -57,14 +63,85 @@ PreferredSizeWidget buildAzHeader({
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white70, fontSize: 13.5, fontWeight: FontWeight.w700),
+              style: const TextStyle(color: Colors.white70, fontSize: 13, fontWeight: FontWeight.w700),
             ),
           ),
         ],
       ],
     ),
     actions: actions,
+    bottom: hasSwitcher
+        ? PreferredSize(
+            preferredSize: const Size.fromHeight(46),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+                ),
+                child: Row(
+                  children: [
+                    _WorldSegment(
+                      label: '✨ Astrology',
+                      active: activeWorld == AppWorld.astrology,
+                      onTap: () => onSwitchWorld(AppWorld.astrology),
+                    ),
+                    _WorldSegment(
+                      label: '🪔 Puja',
+                      active: activeWorld == AppWorld.puja,
+                      onTap: () => onSwitchWorld(AppWorld.puja),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          )
+        : null,
   );
+}
+
+class _WorldSegment extends StatelessWidget {
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _WorldSegment({required this.label, required this.active, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(999),
+            color: active ? Colors.white : Colors.transparent,
+            boxShadow: active
+                ? [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 2))]
+                : null,
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+              color: active ? AzColors.royalPlum : Colors.white.withValues(alpha: 0.85),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 String formatExp(dynamic raw) {

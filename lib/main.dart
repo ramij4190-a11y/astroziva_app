@@ -4,7 +4,11 @@ import 'core/app_data.dart';
 import 'core/auth_service.dart';
 import 'core/glass_ui.dart';
 import 'features/home/home_screen.dart';
+import 'features/home/portal_choice_screen.dart';
 import 'features/astrologers/astrologers_screen.dart';
+import 'features/puja/puja_home_screen.dart';
+import 'features/puja/pujas_list_screen.dart';
+import 'features/puja/chadhawa_screen.dart';
 import 'features/tools/mandirs_blogs_screen.dart';
 import 'features/kundli/kundli_screen.dart';
 import 'features/wallet/wallet_screen.dart';
@@ -98,6 +102,7 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  AppWorld? _world;
   int _index = 0;
 
   @override
@@ -108,23 +113,57 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void _switchWorld(AppWorld next) {
+    if (_world == next) return;
+    setState(() {
+      _world = next;
+      if (_index != 4) _index = 0;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final screens = [
-      HomeScreen(onNavigateTab: (i) => setState(() => _index = i)),
-      const AstrologersScreen(),
-      const MandirsBlogsScreen(),
-      const KundliScreen(),
-      const WalletScreen(),
-    ];
+    if (_world == null) {
+      return PortalChoiceScreen(
+        onSelectWorld: (w) => setState(() {
+          _world = w;
+          _index = 0;
+        }),
+      );
+    }
 
-    const navItems = [
-      {'icon': Icons.home_rounded, 'label': 'Home'},
-      {'icon': Icons.people_alt_rounded, 'label': 'Astros'},
-      {'icon': Icons.temple_hindu_rounded, 'label': 'Mandirs'},
-      {'icon': Icons.auto_awesome_rounded, 'label': 'Kundli'},
-      {'icon': Icons.account_balance_wallet_rounded, 'label': 'Wallet'},
-    ];
+    final isPuja = _world == AppWorld.puja;
+    final screens = isPuja
+        ? [
+            PujaHomeScreen(onNavigateTab: (i) => setState(() => _index = i), onSwitchWorld: _switchWorld),
+            PujasListScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            ChadhawaScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            MandirsBlogsScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            WalletScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+          ]
+        : [
+            HomeScreen(onNavigateTab: (i) => setState(() => _index = i), activeWorld: _world, onSwitchWorld: _switchWorld),
+            AstrologersScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            MandirsBlogsScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            KundliScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            WalletScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+          ];
+
+    final navItems = isPuja
+        ? const [
+            {'icon': Icons.home_rounded, 'label': 'Puja'},
+            {'icon': Icons.temple_hindu_rounded, 'label': 'All Pujas'},
+            {'icon': Icons.local_florist_rounded, 'label': 'Chadhawa'},
+            {'icon': Icons.location_city_rounded, 'label': 'Temples'},
+            {'icon': Icons.account_balance_wallet_rounded, 'label': 'Wallet'},
+          ]
+        : const [
+            {'icon': Icons.home_rounded, 'label': 'Home'},
+            {'icon': Icons.people_alt_rounded, 'label': 'Astros'},
+            {'icon': Icons.temple_hindu_rounded, 'label': 'Mandirs'},
+            {'icon': Icons.auto_awesome_rounded, 'label': 'Kundli'},
+            {'icon': Icons.account_balance_wallet_rounded, 'label': 'Wallet'},
+          ];
 
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,

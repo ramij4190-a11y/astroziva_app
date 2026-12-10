@@ -5,7 +5,10 @@ import 'mandir_detail_screen.dart';
 import 'blog_detail_screen.dart';
 
 class MandirsBlogsScreen extends StatefulWidget {
-  const MandirsBlogsScreen({super.key});
+  final AppWorld? activeWorld;
+  final ValueChanged<AppWorld>? onSwitchWorld;
+
+  const MandirsBlogsScreen({super.key, this.activeWorld, this.onSwitchWorld});
 
   @override
   State<MandirsBlogsScreen> createState() => _MandirsBlogsScreenState();
@@ -24,7 +27,11 @@ class _MandirsBlogsScreenState extends State<MandirsBlogsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,
-      appBar: buildAzHeader(subtitle: '• Mandirs & Blogs'),
+      appBar: buildAzHeader(
+        subtitle: '• Mandirs & Blogs',
+        activeWorld: widget.activeWorld,
+        onSwitchWorld: widget.onSwitchWorld,
+      ),
       body: FutureBuilder<AstroZivaSyncData>(
         future: _future,
         builder: (context, snap) {

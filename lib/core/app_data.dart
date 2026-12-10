@@ -29,9 +29,37 @@ class AstroZivaSyncData {
   }
 }
 
+class PujaSyncData {
+  final List<Map<String, dynamic>> pujas;
+  final List<Map<String, dynamic>> temples;
+  final List<Map<String, dynamic>> chadhawas;
+  final List<Map<String, dynamic>> faqs;
+
+  const PujaSyncData({
+    this.pujas = const [],
+    this.temples = const [],
+    this.chadhawas = const [],
+    this.faqs = const [],
+  });
+
+  factory PujaSyncData.fromJson(Map<String, dynamic> json) {
+    List<Map<String, dynamic>> listOf(dynamic v) =>
+        v is List ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList() : [];
+
+    return PujaSyncData(
+      pujas: listOf(json['pujas']),
+      temples: listOf(json['temples']),
+      chadhawas: listOf(json['chadhawas']),
+      faqs: listOf(json['faqs']),
+    );
+  }
+}
+
 class SyncRepository {
   static AstroZivaSyncData? _cached;
+  static PujaSyncData? _cachedPuja;
   static Future<AstroZivaSyncData> Function()? testLoader;
+  static Future<PujaSyncData> Function()? testPujaLoader;
 
   static Future<AstroZivaSyncData> fetchHome({bool forceRefresh = false}) async {
     if (testLoader != null) return testLoader!();
@@ -40,6 +68,20 @@ class SyncRepository {
     final data = res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
     _cached = AstroZivaSyncData.fromJson(data);
     return _cached!;
+  }
+
+  static Future<PujaSyncData> fetchPujaHome({bool forceRefresh = false}) async {
+    if (testPujaLoader != null) return testPujaLoader!();
+    if (!forceRefresh && _cachedPuja != null) return _cachedPuja!;
+    final res = await ApiClient().client.get('/mobile_sync.php', queryParameters: {'action': 'puja_home'});
+    final data = res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
+    _cachedPuja = PujaSyncData.fromJson(data);
+    return _cachedPuja!;
+  }
+
+  static Future<Map<String, dynamic>> fetchPujaDetail(int id) async {
+    final res = await ApiClient().client.get('/mobile_sync.php', queryParameters: {'action': 'puja_detail', 'id': id});
+    return res.data is Map<String, dynamic> ? res.data as Map<String, dynamic> : <String, dynamic>{};
   }
 
   static Future<Map<String, dynamic>> fetchAstrologerDetail(int id) async {

@@ -6,7 +6,10 @@ import '../auth/login_screen.dart';
 import 'razorpay_checkout_screen.dart';
 
 class WalletScreen extends StatefulWidget {
-  const WalletScreen({super.key});
+  final AppWorld? activeWorld;
+  final ValueChanged<AppWorld>? onSwitchWorld;
+
+  const WalletScreen({super.key, this.activeWorld, this.onSwitchWorld});
 
   @override
   State<WalletScreen> createState() => _WalletScreenState();
@@ -103,11 +106,15 @@ class _WalletScreenState extends State<WalletScreen> {
         final txs = AuthService.transactions;
         final bookings = AuthService.bookings;
         final questions = AuthService.questionOrders;
+        final pujas = AuthService.pujaBookings;
+        final chadhawas = AuthService.chadhawaOrders;
 
         return Scaffold(
           backgroundColor: AzColors.bgCanvas,
           appBar: buildAzHeader(
             subtitle: '• Wallet & Orders',
+            activeWorld: widget.activeWorld,
+            onSwitchWorld: widget.onSwitchWorld,
             actions: [
               IconButton(
                 icon: const Icon(Icons.refresh_rounded, color: Colors.white),
@@ -207,9 +214,73 @@ class _WalletScreenState extends State<WalletScreen> {
                   onTap: _processing ? () {} : _startInAppRecharge,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
-                if (bookings.isNotEmpty || questions.isNotEmpty) ...[
+                if (bookings.isNotEmpty || questions.isNotEmpty || pujas.isNotEmpty || chadhawas.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   const SectionHeader(title: 'My Bookings & Services'),
+                  ...pujas.map((pb) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: GlassCard(
+                          borderRadius: 16,
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              const CircleAvatar(
+                                backgroundColor: Color(0xFFFFF7ED),
+                                child: Icon(Icons.temple_hindu_rounded, color: AzColors.saffron, size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text((pb['puja_name'] ?? 'Sacred Puja').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
+                                    Text('${pb['package_name'] ?? 'Sankalp Seva'} • Gotra: ${pb['gotra'] ?? 'Kashyap'}', style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
+                                    Text('Order: ${pb['order_id'] ?? ''}', style: const TextStyle(fontSize: 10.5, color: AzColors.textMuted)),
+                                  ],
+                                ),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text('₹${pb['total_amount'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                                  Container(
+                                    margin: const EdgeInsets.only(top: 4),
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(color: const Color(0xFFDCFCE7), borderRadius: BorderRadius.circular(999)),
+                                    child: Text((pb['payment_status'] ?? 'PAID').toString().toUpperCase(), style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AzColors.emerald)),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      )),
+                  ...chadhawas.map((co) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: GlassCard(
+                          borderRadius: 16,
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              const CircleAvatar(
+                                backgroundColor: Color(0xFFFFF7ED),
+                                child: Icon(Icons.local_florist_rounded, color: AzColors.saffron, size: 20),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text((co['chadhawa_title'] ?? 'Sacred Chadhawa').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
+                                    Text('Order: ${co['order_token'] ?? ''}', style: const TextStyle(fontSize: 10.5, color: AzColors.textMuted)),
+                                  ],
+                                ),
+                              ),
+                              Text('₹${co['amount'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                            ],
+                          ),
+                        ),
+                      )),
                   ...bookings.map((b) => Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: GlassCard(

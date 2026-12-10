@@ -12,7 +12,15 @@ import '../wallet/razorpay_checkout_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<int> onNavigateTab;
-  const HomeScreen({super.key, required this.onNavigateTab});
+  final AppWorld? activeWorld;
+  final ValueChanged<AppWorld>? onSwitchWorld;
+
+  const HomeScreen({
+    super.key,
+    required this.onNavigateTab,
+    this.activeWorld,
+    this.onSwitchWorld,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -277,6 +285,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       backgroundColor: AzColors.bgCanvas,
       appBar: buildAzHeader(
+        activeWorld: widget.activeWorld,
+        onSwitchWorld: widget.onSwitchWorld,
         actions: [
           ValueListenableBuilder<AzUser?>(
             valueListenable: AuthService.currentUser,
