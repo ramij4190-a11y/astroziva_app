@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/app_updater.dart';
 import '../../core/auth_service.dart';
 import '../../core/glass_ui.dart';
 
@@ -211,6 +212,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         subtitle: 'Spiritual guidance notice (not medical/legal advice)',
                         onTap: () => launchTrustedUrl(context, 'https://www.astroziva.com/disclaimer.php'),
                       ),
+                      const Divider(height: 1, color: AzColors.borderLight),
+                      _PolicyTile(
+                        icon: Icons.system_update_rounded,
+                        title: 'Check for App Updates',
+                        subtitle: 'Download & install latest AstroZiva update in-app',
+                        onTap: () => AppUpdater.checkForUpdate(context, manual: true),
+                      ),
                       if (user != null) ...[
                         const Divider(height: 1, color: AzColors.borderLight),
                         _PolicyTile(
@@ -227,7 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
                 const Center(
                   child: Text(
-                    'AstroZiva v1.0.0 • com.astroziva.app\nHTTPS Enforced • Hardware Keystore • Zero Ad-ID Tracking',
+                    'AstroZiva v1.0.1 • com.astroziva.app\nHTTPS Enforced • Hardware Keystore • Zero Ad-ID Tracking',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11, color: AzColors.textMuted, height: 1.5),
                   ),

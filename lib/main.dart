@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'core/app_data.dart';
+import 'core/app_updater.dart';
 import 'core/auth_service.dart';
 import 'core/glass_ui.dart';
 import 'features/home/home_screen.dart';
@@ -110,6 +111,9 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     if (SyncRepository.testLoader == null) {
       AuthService.init();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) AppUpdater.checkForUpdate(context);
+      });
     }
   }
 

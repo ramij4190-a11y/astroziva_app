@@ -1,0 +1,186 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'api_client.dart';
+import 'glass_ui.dart';
+
+class AppUpdater {
+  static const MethodChannel _channel = MethodChannel('com.astroziva.app/updater');
+  static bool _checkedOnLaunch = false;
+
+  static Future<void> checkForUpdate(BuildContext context, {bool manual = false}) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      if (manual && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('In-app APK updates run on Android devices.')),
+        );
+      }
+      return;
+    }
+    if (!manual && _checkedOnLaunch) return;
+    _checkedOnLaunch = true;
+
+    try {
+      final infoRaw = await _channel.invokeMethod<Map>('getAppInfo');
+      final currentBuild = (infoRaw?['buildNumber'] as num?)?.toInt() ?? 1;
+      final res = await ApiClient().client.get('/mobile_app.php', queryParameters: {'action': 'app_update'});
+      if (res.data is! Map<String, dynamic> || res.data['success'] != true) return;
+      final d = res.data as Map<String, dynamic>;
+      final latestBuild = (d['latest_build'] as num?)?.toInt() ?? currentBuild;
+      final latestVersion = (d['latest_version'] ?? '1.0.1').toString();
+      final apkUrl = (d['apk_url'] ?? '').toString();
+      final notes = (d['release_notes'] ?? 'New improvements and bug fixes.').toString();
+      final force = d['force_update'] == true;
+
+      if (latestBuild > currentBuild && apkUrl.startsWith('https://')) {
+        if (!context.mounted) return;
+        await _showUpdateDialog(
+          context,
+          version: latestVersion,
+          notes: notes,
+          apkUrl: apkUrl,
+          force: force,
+        );
+      } else if (manual && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('You are on the latest version (v${infoRaw?['version'] ?? latestVersion}).')),
+        );
+      }
+    } catch (_) {
+      if (manual && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not check updates. Please try again.')),
+        );
+      }
+    }
+  }
+
+  static Future<void> _showUpdateDialog(
+    BuildContext context, {
+    required String version,
+    required String notes,
+    required String apkUrl,
+    required bool force,
+  }) async {
+    bool downloading = false;
+    double progress = 0;
+    String status = '';
+    String? downloadedPath;
+
+    await showDialog(
+      context: context,
+      barrierDismissible: !force,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          Future<void> triggerInstall(String path) async {
+            final res = await _channel.invokeMethod<String>('installApk', {'path': path});
+            if (res == 'PERMISSION_REQUIRED') {
+              setD(() {
+                downloading = false;
+                status = 'Allow "Install unknown apps" for AstroZiva, then tap Install Now.';
+              });
+            } else if (ctx.mounted) {
+              Navigator.of(ctx).pop();
+            }
+          }
+
+          Future<void> startUpdate() async {
+            if (downloadedPath != null) {
+              await triggerInstall(downloadedPath!);
+              return;
+            }
+            setD(() {
+              downloading = true;
+              progress = 0;
+              status = 'Downloading AstroZiva v$version...';
+            });
+            try {
+              final cacheDir = await _channel.invokeMethod<String>('getCacheDir');
+              final savePath = '$cacheDir/astroziva_update.apk';
+              await Dio().download(
+                apkUrl,
+                savePath,
+                onReceiveProgress: (recv, total) {
+                  if (total > 0 && ctx.mounted) {
+                    setD(() {
+                      progress = recv / total;
+                      status = 'Downloading ${(progress * 100).toStringAsFixed(0)}%';
+                    });
+                  }
+                },
+              );
+              downloadedPath = savePath;
+              setD(() {
+                status = 'Opening Android installer...';
+                progress = 1.0;
+              });
+              await triggerInstall(savePath);
+            } catch (_) {
+              if (ctx.mounted) {
+                setD(() {
+                  downloading = false;
+                  status = 'Download failed. Check internet and try again.';
+                });
+              }
+            }
+          }
+
+          return PopScope(
+            canPop: !force && !downloading,
+            child: AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              title: Row(
+                children: [
+                  const Icon(Icons.system_update_rounded, color: AzColors.saffron),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('Update Ready (v$version)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17)),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(notes, style: const TextStyle(fontSize: 13, color: AzColors.textSecondary, height: 1.45)),
+                  if (downloading || status.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    if (downloading)
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          value: progress > 0 ? progress : null,
+                          minHeight: 8,
+                          color: AzColors.saffron,
+                          backgroundColor: const Color(0xFFFFF7ED),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Text(status, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.saffron)),
+                  ],
+                ],
+              ),
+              actions: [
+                if (!force && !downloading)
+                  TextButton(
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    child: const Text('Later', style: TextStyle(color: AzColors.textSecondary)),
+                  ),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AzColors.saffron,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: downloading ? null : startUpdate,
+                  child: Text(downloadedPath != null ? 'Install Now' : 'Update Now'),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
