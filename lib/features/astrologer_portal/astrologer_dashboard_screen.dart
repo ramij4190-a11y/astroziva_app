@@ -4,6 +4,7 @@ import '../../core/astrologer_service.dart';
 import '../../core/glass_ui.dart';
 import 'astrologer_chat_screen.dart';
 import 'astrologer_client_history_screen.dart';
+import 'astrologer_earnings_screen.dart';
 import 'astrologer_kundli_screen.dart';
 import 'astrologer_login_screen.dart';
 
@@ -455,6 +456,20 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
               showBack: true,
               subtitle: '• ${astro['name'] ?? 'Astrologer'}',
               actions: [
+                IconButton(
+                  tooltip: 'Payment Overview',
+                  icon: const Icon(Icons.payments_rounded, color: Color(0xFF4ADE80)),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AstrologerEarningsScreen(
+                        stats: stats,
+                        transactions: txs,
+                        payouts: payouts,
+                        onRequestPayout: () => _openPayoutSheet(astro, stats),
+                      ),
+                    ),
+                  ),
+                ),
                 IconButton(tooltip: 'Custom Kundli', icon: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFDE047)), onPressed: _openCustomKundliSheet),
                 IconButton(icon: const Icon(Icons.refresh, color: Colors.white), onPressed: _reload),
                 IconButton(
@@ -513,7 +528,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                             const SizedBox(width: 8),
                             _kpiBox('Active Chat', '${stats['active_chats'] ?? 0}'),
                             const SizedBox(width: 8),
-                            _kpiBox('Earned', '₹${stats['consultation_earnings'] ?? 0}'),
+                            _kpiBox('Today', '₹${stats['today_total'] ?? 0}'),
                           ],
                         ),
                       ),
@@ -736,6 +751,41 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                             ListView(
                               padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
                               children: [
+                                GlassCard(
+                                  borderRadius: 18,
+                                  tint: const Color(0xFFFFF7ED),
+                                  borderColor: const Color(0xFFFED7AA),
+                                  padding: const EdgeInsets.all(14),
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute(
+                                      builder: (_) => AstrologerEarningsScreen(
+                                        stats: stats,
+                                        transactions: txs,
+                                        payouts: payouts,
+                                        onRequestPayout: () => _openPayoutSheet(astro, stats),
+                                      ),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const CircleAvatar(
+                                        backgroundColor: AzColors.saffron,
+                                        child: Icon(Icons.payments_rounded, color: Colors.white, size: 20),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text("Today's Earnings: ₹${stats['today_total'] ?? 0}", style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AzColors.textPrimary)),
+                                            Text('Lifetime: ₹${stats['lifetime_earnings'] ?? 0} • Tap for full breakdown ›', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AzColors.saffron)),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
                                 Row(
                                   children: [
                                     Expanded(

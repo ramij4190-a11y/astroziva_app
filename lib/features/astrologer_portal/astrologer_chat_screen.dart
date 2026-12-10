@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/astrologer_service.dart';
 import '../../core/glass_ui.dart';
+import '../../core/html_bridge_view.dart';
 import 'astrologer_client_history_screen.dart';
 import 'astrologer_kundli_screen.dart';
 
@@ -26,6 +28,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
   Timer? _timer;
   List<Map<String, dynamic>> _messages = [];
   String _status = 'active';
+  String _baseOrigin = ApiClient.baseUrl.replaceFirst('/api', '');
   bool _loading = true;
   bool _sending = false;
 
@@ -44,6 +47,13 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
     super.dispose();
   }
 
+  String _resolveMediaUrl(String raw) {
+    final s = raw.trim();
+    if (s.startsWith('http://') || s.startsWith('https://')) return s;
+    final clean = s.startsWith('/') ? s : '/$s';
+    return '$_baseOrigin$clean';
+  }
+
   Future<void> _load({bool silent = false}) async {
     try {
       final data = await AstrologerService.fetchChatMessages(widget.sessionId);
@@ -53,6 +63,9 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
       final prevLen = _messages.length;
       setState(() {
         _loading = false;
+        if ((data['base_origin'] ?? '').toString().isNotEmpty) {
+          _baseOrigin = data['base_origin'].toString();
+        }
         _status = (sess?['status'] ?? 'active').toString().toLowerCase();
         _messages = msgs;
       });
@@ -63,7 +76,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
           }
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (!silent && mounted) {
         setState(() => _loading = false);
       }
@@ -100,6 +113,175 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
         );
       }
     }
+  }
+
+  void _openImageViewer(String url) {
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              child: Center(child: Image.network(url, fit: BoxFit.contain)),
+            ),
+            Positioned(
+              right: 6,
+              top: 6,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _playVoiceNote(String url, String durationLabel) {
+    final safeUrl = jsonEncode(url);
+    final html = '''
+<!DOCTYPE html>
+<html><body style="margin:0;padding:16px;font-family:sans-serif;background:#fff7ed;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+  <div style="font-weight:700;color:#ea580c;margin-bottom:10px;">Voice Note ($durationLabel)</div>
+  <audio controls autoplay style="width:100%;" src=$safeUrl></audio>
+</body></html>
+''';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFFFF7ED),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => SizedBox(
+        height: 150,
+        child: HtmlBridgeView(
+          html: html,
+          baseUrl: _baseOrigin,
+          channelName: 'VoiceBridge',
+          backgroundColor: const Color(0xFFFFF7ED),
+          onMessage: (_) {},
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMessageBody(String raw, bool isAstro) {
+    final trimmed = raw.trim();
+    final textColor = isAstro ? Colors.white : AzColors.textPrimary;
+
+    // 1. Image / Media attachment: [media:{...}]
+    if (trimmed.startsWith('[media:') && trimmed.endsWith(']')) {
+      final jsonStr = trimmed.substring(7, trimmed.length - 1);
+      try {
+        final m = jsonDecode(jsonStr);
+        if (m is Map) {
+          final url = _resolveMediaUrl((m['url'] ?? '').toString());
+          final caption = (m['caption'] ?? '').toString().trim();
+          final type = (m['type'] ?? 'image').toString();
+          if (type == 'image') {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: () => _openImageViewer(url),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      url,
+                      width: 210,
+                      height: 170,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 210,
+                        height: 90,
+                        color: const Color(0xFFFFF7ED),
+                        child: const Center(child: Icon(Icons.broken_image_rounded, color: AzColors.saffron)),
+                      ),
+                    ),
+                  ),
+                ),
+                if (caption.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(caption, style: TextStyle(fontSize: 13, color: textColor)),
+                ],
+                const SizedBox(height: 4),
+                Text('Tap photo to zoom', style: TextStyle(fontSize: 10, color: isAstro ? Colors.white70 : AzColors.textMuted)),
+              ],
+            );
+          }
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.attach_file_rounded, size: 18, color: textColor),
+              const SizedBox(width: 6),
+              Flexible(child: Text((m['name'] ?? 'Attachment').toString(), style: TextStyle(fontSize: 13, color: textColor, fontWeight: FontWeight.w700))),
+            ],
+          );
+        }
+      } catch (_) {}
+    }
+
+    // 2. Voice Note: [audio:/uploads/voice_notes/...webm|3]
+    if (trimmed.startsWith('[audio:') && trimmed.endsWith(']')) {
+      final inner = trimmed.substring(7, trimmed.length - 1);
+      final parts = inner.split('|');
+      final url = _resolveMediaUrl(parts.first);
+      final secs = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+      final dur = '0:${secs.toString().padLeft(2, '0')}';
+      return GestureDetector(
+        onTap: () => _playVoiceNote(url, dur),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: isAstro ? Colors.white : AzColors.saffron,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.play_arrow_rounded, color: isAstro ? AzColors.saffron : Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Voice Note', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: textColor)),
+                Text('Tap to play • $dur', style: TextStyle(fontSize: 11, color: isAstro ? Colors.white70 : AzColors.textSecondary)),
+              ],
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.mic_rounded, size: 16, color: isAstro ? Colors.white70 : AzColors.saffron),
+          ],
+        ),
+      );
+    }
+
+    // 3. Product Recommendation: [product:{...}]
+    if (trimmed.startsWith('[product:') && trimmed.endsWith(']')) {
+      final jsonStr = trimmed.substring(9, trimmed.length - 1);
+      try {
+        final p = jsonDecode(jsonStr);
+        if (p is Map) {
+          return Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.shopping_bag_rounded, size: 18, color: textColor),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Recommended: ${p['title'] ?? p['name'] ?? 'Remedy'}',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: textColor),
+                ),
+              ),
+            ],
+          );
+        }
+      } catch (_) {}
+    }
+
+    return Text(raw, style: TextStyle(fontSize: 13.5, color: textColor, height: 1.38));
   }
 
   @override
@@ -183,7 +365,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                               child: Container(
                                 margin: const EdgeInsets.only(bottom: 10),
                                 constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                                 decoration: BoxDecoration(
                                   color: isAstro ? AzColors.saffron : Colors.white,
                                   borderRadius: BorderRadius.only(
@@ -194,14 +376,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                                   ),
                                   border: isAstro ? null : Border.all(color: AzColors.borderLight),
                                 ),
-                                child: Text(
-                                  (m['message'] ?? '').toString(),
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    color: isAstro ? Colors.white : AzColors.textPrimary,
-                                    height: 1.38,
-                                  ),
-                                ),
+                                child: _buildMessageBody((m['message'] ?? '').toString(), isAstro),
                               ),
                             );
                           },

@@ -287,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 16),
                 const Center(
                   child: Text(
-                    'AstroZiva v1.0.4 • com.astroziva.app\nHTTPS Enforced • Hardware Keystore • Zero Ad-ID Tracking',
+                    'AstroZiva v1.0.5 • com.astroziva.app\nHTTPS Enforced • Hardware Keystore • Zero Ad-ID Tracking',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 11, color: AzColors.textMuted, height: 1.5),
                   ),
