@@ -4,6 +4,7 @@ import '../../core/app_updater.dart';
 import '../../core/auth_service.dart';
 import '../../core/glass_ui.dart';
 import 'firebase_otp_screen.dart';
+import '../astrologer_portal/astrologer_login_screen.dart';
 
 /// Ensures a logged-in user exists; opens in-app LoginScreen if needed.
 Future<bool> ensureLoggedIn(BuildContext context) async {
@@ -253,6 +254,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         title: 'Astrology & Advisory Disclaimer',
                         subtitle: 'Spiritual guidance notice (not medical/legal advice)',
                         onTap: () => launchTrustedUrl(context, 'https://www.astroziva.com/disclaimer.php'),
+                      ),
+                      const Divider(height: 1, color: AzColors.borderLight),
+                      _PolicyTile(
+                        icon: Icons.auto_awesome_rounded,
+                        title: 'Astrologer Partner Login',
+                        subtitle: 'Sign in to manage bookings, live chat, questions & payouts',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const AstrologerLoginScreen()),
+                        ),
                       ),
                       const Divider(height: 1, color: AzColors.borderLight),
                       _PolicyTile(

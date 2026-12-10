@@ -60,8 +60,12 @@ class _HtmlBridgeViewState extends State<HtmlBridgeView> {
             return NavigationDecision.navigate;
           },
         ),
-      )
-      ..loadHtmlString(widget.html, baseUrl: widget.baseUrl);
+      );
+    if (widget.webIframeUrl != null && widget.webIframeUrl!.isNotEmpty && widget.html.isEmpty) {
+      _controller.loadRequest(Uri.parse(widget.webIframeUrl!));
+    } else {
+      _controller.loadHtmlString(widget.html, baseUrl: widget.baseUrl);
+    }
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../core/glass_ui.dart';
+import '../astrologer_portal/astrologer_login_screen.dart';
 
 class PortalChoiceScreen extends StatelessWidget {
   final ValueChanged<AppWorld> onSelectWorld;
@@ -130,6 +131,24 @@ class PortalChoiceScreen extends StatelessWidget {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 16),
+                      Center(
+                        child: TextButton.icon(
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const AstrologerLoginScreen()),
+                          ),
+                          icon: const Icon(Icons.auto_awesome_rounded, size: 15, color: Colors.white),
+                          label: const Text(
+                            'Astrologer Partner Login  ›',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
+                          ),
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.white.withValues(alpha: 0.16),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                          ),
+                        ),
                       ),
                     ],
                   ),

@@ -1,0 +1,835 @@
+import 'package:flutter/material.dart';
+import '../../core/api_client.dart';
+import '../../core/astrologer_service.dart';
+import '../../core/glass_ui.dart';
+import 'astrologer_chat_screen.dart';
+import 'astrologer_client_history_screen.dart';
+import 'astrologer_kundli_screen.dart';
+import 'astrologer_login_screen.dart';
+
+class AstrologerDashboardScreen extends StatefulWidget {
+  const AstrologerDashboardScreen({super.key});
+
+  @override
+  State<AstrologerDashboardScreen> createState() => _AstrologerDashboardScreenState();
+}
+
+class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
+  late Future<Map<String, dynamic>> _future;
+  int _tab = 0; // 0: Bookings, 1: Questions, 2: Chats, 3: Payouts & Slots
+  String _dateFilter = 'today'; // 'today' | 'upcoming' | 'all'
+  bool _togglingOnline = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = AstrologerService.fetchDashboard();
+  }
+
+  void _reload() {
+    setState(() {
+      _future = AstrologerService.fetchDashboard();
+    });
+  }
+
+  Future<void> _toggleOnline(bool val) async {
+    setState(() => _togglingOnline = true);
+    try {
+      await AstrologerService.toggleOnline(val);
+      _reload();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiClient.formatError(e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _togglingOnline = false);
+    }
+  }
+
+  Future<void> _openConsultationSheet(Map<String, dynamic> ord) async {
+    String status = (ord['consultation_status'] ?? 'SCHEDULED').toString().toUpperCase();
+    if (status != 'COMPLETED') status = 'COMPLETED';
+    final notesCtrl = TextEditingController(text: (ord['astrologer_notes'] ?? '').toString());
+    bool saving = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Consultation #${ord['order_id']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                const SizedBox(height: 6),
+                Text(
+                  'Client: ${ord['first_name'] ?? ''} (${ord['whatsapp'] ?? ''})\nDOB: ${ord['dob'] ?? '-'} • TOB: ${ord['tob'] ?? '-'} • POB: ${ord['pob'] ?? '-'}',
+                  style: const TextStyle(fontSize: 12.5, color: AzColors.textSecondary, height: 1.45),
+                ),
+                const SizedBox(height: 14),
+                DropdownButtonFormField<String>(
+                  initialValue: status,
+                  decoration: InputDecoration(
+                    labelText: 'Consultation Status',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'SCHEDULED', child: Text('Scheduled')),
+                    DropdownMenuItem(value: 'COMPLETED', child: Text('Completed (Credit Commission)')),
+                  ],
+                  onChanged: (v) => setModal(() => status = v ?? 'COMPLETED'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: notesCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Astrologer Notes / Remedies',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SaffronGlowButton(
+                  label: saving ? 'Saving...' : 'Save Consultation Update',
+                  onTap: saving
+                      ? () {}
+                      : () async {
+                          setModal(() => saving = true);
+                          try {
+                            final res = await AstrologerService.updateConsultation(
+                              orderId: (ord['order_id'] ?? ord['id']).toString(),
+                              status: status,
+                              notes: notesCtrl.text.trim(),
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text((res['message'] ?? 'Updated!').toString())),
+                              );
+                              _reload();
+                            }
+                          } catch (e) {
+                            setModal(() => saving = false);
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(content: Text(ApiClient.formatError(e))),
+                              );
+                            }
+                          }
+                        },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    notesCtrl.dispose();
+  }
+
+  Future<void> _openAnswerQuestionSheet(Map<String, dynamic> q) async {
+    final ansCtrl = TextEditingController();
+    bool saving = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Answer Question #${q['id']}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                const SizedBox(height: 6),
+                Text(
+                  'Client: ${q['name'] ?? ''} • DOB: ${q['dob_date'] ?? '-'} ${q['dob_time'] ?? ''} • ${q['place_of_birth'] ?? ''}',
+                  style: const TextStyle(fontSize: 12, color: AzColors.textSecondary),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(12)),
+                  child: Text((q['question_text'] ?? '').toString(), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: AzColors.textPrimary)),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: ansCtrl,
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    labelText: 'Write your detailed Vedic answer & remedies',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SaffronGlowButton(
+                  label: saving ? 'Submitting...' : 'Submit Answer & Credit Commission',
+                  onTap: saving
+                      ? () {}
+                      : () async {
+                          if (ansCtrl.text.trim().isEmpty) return;
+                          setModal(() => saving = true);
+                          try {
+                            final res = await AstrologerService.answerQuestion(
+                              questionId: (q['id'] as num).toInt(),
+                              answerText: ansCtrl.text.trim(),
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text((res['message'] ?? 'Answer submitted!').toString())),
+                              );
+                              _reload();
+                            }
+                          } catch (e) {
+                            setModal(() => saving = false);
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(content: Text(ApiClient.formatError(e))),
+                              );
+                            }
+                          }
+                        },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    ansCtrl.dispose();
+  }
+
+  Future<void> _openPayoutSheet(Map<String, dynamic> astro, Map<String, dynamic> stats) async {
+    final amtCtrl = TextEditingController();
+    final panCtrl = TextEditingController(text: (astro['pan_number'] ?? '').toString());
+    final upiCtrl = TextEditingController(text: (astro['upi_id'] ?? '').toString());
+    final bankCtrl = TextEditingController(text: (astro['bank_name'] ?? '').toString());
+    final accCtrl = TextEditingController(text: (astro['account_number'] ?? '').toString());
+    final ifscCtrl = TextEditingController(text: (astro['ifsc_code'] ?? '').toString());
+    bool submitting = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('Request Payout (Avail: ₹${stats['wallet_balance'] ?? 0})', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 4),
+                Text('Min: ₹${stats['min_payout_amount'] ?? 500} • TDS: ${stats['tds_percentage'] ?? 10}%', style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+                const SizedBox(height: 12),
+                TextField(controller: amtCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Amount (₹)', border: OutlineInputBorder())),
+                const SizedBox(height: 10),
+                TextField(controller: panCtrl, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'PAN Number (Mandatory)', border: OutlineInputBorder())),
+                const SizedBox(height: 10),
+                TextField(controller: upiCtrl, decoration: const InputDecoration(labelText: 'UPI ID (or fill Bank below)', border: OutlineInputBorder())),
+                const SizedBox(height: 10),
+                TextField(controller: bankCtrl, decoration: const InputDecoration(labelText: 'Bank Name (Optional if UPI)', border: OutlineInputBorder())),
+                const SizedBox(height: 10),
+                TextField(controller: accCtrl, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Account Number', border: OutlineInputBorder())),
+                const SizedBox(height: 10),
+                TextField(controller: ifscCtrl, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'IFSC Code', border: OutlineInputBorder())),
+                const SizedBox(height: 14),
+                SaffronGlowButton(
+                  label: submitting ? 'Submitting...' : 'Submit Payout Request',
+                  onTap: submitting
+                      ? () {}
+                      : () async {
+                          final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
+                          setModal(() => submitting = true);
+                          try {
+                            final res = await AstrologerService.requestPayout(
+                              amount: amt,
+                              panNumber: panCtrl.text.trim(),
+                              upiId: upiCtrl.text.trim(),
+                              bankName: bankCtrl.text.trim(),
+                              accountNumber: accCtrl.text.trim(),
+                              ifscCode: ifscCtrl.text.trim(),
+                            );
+                            if (ctx.mounted) Navigator.of(ctx).pop();
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text((res['message'] ?? 'Payout submitted!').toString())),
+                              );
+                              _reload();
+                            }
+                          } catch (e) {
+                            setModal(() => submitting = false);
+                            if (ctx.mounted) {
+                              ScaffoldMessenger.of(ctx).showSnackBar(
+                                SnackBar(content: Text(ApiClient.formatError(e))),
+                              );
+                            }
+                          }
+                        },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSlotsSheet(String currentSlots) async {
+    final ctrl = TextEditingController(text: currentSlots);
+    bool saving = false;
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModal) => Padding(
+          padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Preferred Time Slots', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Comma-separated slots (e.g. 11 AM, 12 PM, 3 PM, 5 PM)', style: TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+              const SizedBox(height: 12),
+              TextField(controller: ctrl, maxLines: 2, decoration: const InputDecoration(border: OutlineInputBorder())),
+              const SizedBox(height: 14),
+              SaffronGlowButton(
+                label: saving ? 'Saving...' : 'Save Time Slots',
+                onTap: saving
+                    ? () {}
+                    : () async {
+                        setModal(() => saving = true);
+                        try {
+                          await AstrologerService.saveSlots(ctrl.text.trim());
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                          if (mounted) _reload();
+                        } catch (e) {
+                          setModal(() => saving = false);
+                        }
+                      },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    ctrl.dispose();
+  }
+
+  Future<void> _openCustomKundliSheet() async {
+    final nameCtrl = TextEditingController();
+    final dobCtrl = TextEditingController();
+    final tobCtrl = TextEditingController();
+    final pobCtrl = TextEditingController();
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(ctx).viewInsets.bottom + 20),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Generate Custom Kundli', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Full D1, D9, Bhava Chalit, D10, D24, Dasha & Gochar', style: TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+              const SizedBox(height: 12),
+              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Client Name', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(controller: dobCtrl, decoration: const InputDecoration(labelText: 'Date of Birth (YYYY-MM-DD or DD/MM/YYYY)', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(controller: tobCtrl, decoration: const InputDecoration(labelText: 'Time of Birth (e.g. 09:30 AM)', border: OutlineInputBorder())),
+              const SizedBox(height: 10),
+              TextField(controller: pobCtrl, decoration: const InputDecoration(labelText: 'Place of Birth (e.g. Kolkata, India)', border: OutlineInputBorder())),
+              const SizedBox(height: 14),
+              SaffronGlowButton(
+                label: 'Open Full Website Kundli  →',
+                onTap: () {
+                  final dob = dobCtrl.text.trim();
+                  final tob = tobCtrl.text.trim();
+                  final pob = pobCtrl.text.trim();
+                  if (dob.isEmpty || tob.isEmpty || pob.isEmpty) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(content: Text('Please enter DOB, Time, and Place of birth.')),
+                    );
+                    return;
+                  }
+                  Navigator.of(ctx).pop();
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => AstrologerKundliScreen(
+                        clientName: nameCtrl.text.trim().isNotEmpty ? nameCtrl.text.trim() : 'Custom Client',
+                        customDob: dob,
+                        customTob: tob,
+                        customPob: pob,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    dobCtrl.dispose();
+    tobCtrl.dispose();
+    pobCtrl.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LightAmbientBackground(
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: _future,
+        builder: (context, snap) {
+          if (snap.hasError) {
+            return Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: buildAzHeader(showBack: true, subtitle: '• Astrologer Panel'),
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(ApiClient.formatError(snap.error!), textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      SaffronGlowButton(
+                        label: 'Sign In Again',
+                        onTap: () async {
+                          await AstrologerService.logout();
+                          if (context.mounted) {
+                            Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AstrologerLoginScreen()));
+                          }
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }
+
+          final data = snap.data ?? {};
+          final astro = (data['astrologer'] as Map<String, dynamic>?) ?? AstrologerService.currentAstro.value ?? {};
+          final stats = (data['stats'] as Map<String, dynamic>?) ?? {};
+          final orders = (data['orders'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+          final questions = (data['questions'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+          final chats = (data['chats'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+          final payouts = (data['payouts'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+          final txs = (data['wallet_transactions'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+
+          final isOnline = astro['is_online'] == true;
+          final filteredOrders = orders.where((o) {
+            if (_dateFilter == 'today') return o['is_today'] == true;
+            if (_dateFilter == 'upcoming') return o['is_upcoming'] == true;
+            return true;
+          }).toList();
+
+          return Scaffold(
+            backgroundColor: Colors.transparent,
+            appBar: buildAzHeader(
+              showBack: true,
+              subtitle: '• ${astro['name'] ?? 'Astrologer'}',
+              actions: [
+                IconButton(tooltip: 'Custom Kundli', icon: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFDE047)), onPressed: _openCustomKundliSheet),
+                IconButton(icon: const Icon(Icons.refresh, color: Colors.white), onPressed: _reload),
+                IconButton(
+                  icon: const Icon(Icons.logout, color: Colors.white),
+                  onPressed: () async {
+                    await AstrologerService.logout();
+                    if (context.mounted) {
+                      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const AstrologerLoginScreen()));
+                    }
+                  },
+                ),
+              ],
+            ),
+            body: snap.connectionState == ConnectionState.waiting && snap.data == null
+                ? const Center(child: CircularProgressIndicator())
+                : Column(
+                    children: [
+                      // Online Status & Wallet Strip
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                        child: GlassCard(
+                          borderRadius: 18,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Wallet: ₹${stats['wallet_balance'] ?? 0}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: AzColors.textPrimary)),
+                                    Text(
+                                      isOnline ? '● Online for Live Chat & Bookings' : '○ Currently Offline',
+                                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: isOnline ? AzColors.emerald : AzColors.textSecondary),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Switch(
+                                value: isOnline,
+                                activeThumbColor: AzColors.emerald,
+                                onChanged: _togglingOnline ? null : _toggleOnline,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+
+                      // KPI Quick Grid
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            _kpiBox('Bookings', '${orders.length}'),
+                            const SizedBox(width: 8),
+                            _kpiBox('Pending Q', '${stats['pending_questions'] ?? 0}'),
+                            const SizedBox(width: 8),
+                            _kpiBox('Active Chat', '${stats['active_chats'] ?? 0}'),
+                            const SizedBox(width: 8),
+                            _kpiBox('Earned', '₹${stats['consultation_earnings'] ?? 0}'),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Tab Content
+                      Expanded(
+                        child: IndexedStack(
+                          index: _tab,
+                          children: [
+                            // Tab 0: Consultations
+                            ListView(
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                              children: [
+                                Row(
+                                  children: ['today', 'upcoming', 'all'].map((f) {
+                                    final act = _dateFilter == f;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        label: Text(f.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: act ? Colors.white : AzColors.textPrimary)),
+                                        selected: act,
+                                        selectedColor: AzColors.saffron,
+                                        onSelected: (_) => setState(() => _dateFilter = f),
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                                const SizedBox(height: 8),
+                                if (filteredOrders.isEmpty)
+                                  const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No consultations in this filter.')))
+                                else
+                                  ...filteredOrders.map((o) {
+                                    final done = (o['consultation_status'] ?? '').toString().toUpperCase() == 'COMPLETED';
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 10),
+                                      child: GlassCard(
+                                        borderRadius: 18,
+                                        padding: const EdgeInsets.all(14),
+                                        onTap: () => _openConsultationSheet(o),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Text((o['first_name'] ?? 'Client').toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5)),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                  decoration: BoxDecoration(color: done ? const Color(0xFFDCFCE7) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)),
+                                                  child: Text(done ? 'COMPLETED' : 'SCHEDULED', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: done ? AzColors.emerald : AzColors.saffron)),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text('${o['consultation_mode'] ?? 'Chat'} • ${o['preferred_date'] ?? ''} ${o['preferred_slot'] ?? ''}', style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+                                            Text('Phone: ${o['whatsapp'] ?? ''} • ₹${o['amount_paid'] ?? 0}', style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+                                            const SizedBox(height: 10),
+                                            Row(
+                                              children: [
+                                                OutlinedButton.icon(
+                                                  icon: const Icon(Icons.auto_awesome_rounded, size: 14, color: AzColors.saffron),
+                                                  label: const Text('Kundli', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                                                  style: OutlinedButton.styleFrom(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                    side: const BorderSide(color: AzColors.saffron),
+                                                    visualDensity: VisualDensity.compact,
+                                                  ),
+                                                  onPressed: () => Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (_) => AstrologerKundliScreen(
+                                                        clientName: (o['first_name'] ?? 'Client').toString(),
+                                                        orderId: (o['order_id'] ?? o['id']).toString(),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                OutlinedButton.icon(
+                                                  icon: const Icon(Icons.history_rounded, size: 14, color: AzColors.royalPlum),
+                                                  label: const Text('History', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.royalPlum)),
+                                                  style: OutlinedButton.styleFrom(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                    side: const BorderSide(color: AzColors.royalPlum),
+                                                    visualDensity: VisualDensity.compact,
+                                                  ),
+                                                  onPressed: () => Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (_) => AstrologerClientHistoryScreen(
+                                                        clientName: (o['first_name'] ?? 'Client').toString(),
+                                                        orderId: (o['order_id'] ?? o['id']).toString(),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                                const Spacer(),
+                                                const Text('Update ›', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                                              ],
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                              ],
+                            ),
+
+                            // Tab 1: Ask Pandit Ji Questions
+                            ListView(
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                              children: questions.isEmpty
+                                  ? [const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No assigned questions yet.')))]
+                                  : questions.map((q) {
+                                      final isPaid = (q['status'] ?? '') == 'paid';
+                                      return Padding(
+                                        padding: const EdgeInsets.only(bottom: 10),
+                                        child: GlassCard(
+                                          borderRadius: 18,
+                                          padding: const EdgeInsets.all(14),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                children: [
+                                                  Text('#${q['id']} • ${q['name'] ?? ''}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                                                  Text(isPaid ? 'PENDING' : 'ANSWERED', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: isPaid ? AzColors.saffron : AzColors.emerald)),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 6),
+                                              Text((q['question_text'] ?? '').toString(), style: const TextStyle(fontSize: 13, color: AzColors.textPrimary)),
+                                              const SizedBox(height: 8),
+                                              Row(
+                                                children: [
+                                                  OutlinedButton.icon(
+                                                    icon: const Icon(Icons.auto_awesome_rounded, size: 14, color: AzColors.saffron),
+                                                    label: const Text('View Kundli', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                                                    style: OutlinedButton.styleFrom(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                      side: const BorderSide(color: AzColors.saffron),
+                                                      visualDensity: VisualDensity.compact,
+                                                    ),
+                                                    onPressed: () => Navigator.of(context).push(
+                                                      MaterialPageRoute(
+                                                        builder: (_) => AstrologerKundliScreen(
+                                                          clientName: (q['name'] ?? 'Client').toString(),
+                                                          questionId: (q['id'] as num?)?.toInt(),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                  if (isPaid)
+                                                    Expanded(
+                                                      child: SaffronGlowButton(
+                                                        label: 'Write Answer →',
+                                                        padding: const EdgeInsets.symmetric(vertical: 10),
+                                                        onTap: () => _openAnswerQuestionSheet(q),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                              if (!isPaid) ...[
+                                                const SizedBox(height: 6),
+                                                Text('Answer: ${q['answer_text'] ?? ''}', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                            ),
+
+                            // Tab 2: Live Chats
+                            ListView(
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                              children: chats.isEmpty
+                                  ? [const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No chat sessions yet.')))]
+                                  : chats.map((c) {
+                                      final st = (c['status'] ?? 'ended').toString().toLowerCase();
+                                      final active = st == 'active' || st == 'pending' || st == 'accepted';
+                                      return Padding(
+                                        padding: const EdgeInsets.only(bottom: 10),
+                                        child: GlassCard(
+                                          borderRadius: 18,
+                                          padding: const EdgeInsets.all(14),
+                                          onTap: () => Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => AstrologerChatScreen(
+                                                sessionId: (c['id'] as num).toInt(),
+                                                userName: (c['user_name'] ?? 'Client').toString(),
+                                              ),
+                                            ),
+                                          ).then((_) => _reload()),
+                                          child: Row(
+                                            children: [
+                                              CircleAvatar(
+                                                backgroundColor: active ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                                child: Icon(Icons.chat_bubble_rounded, color: active ? AzColors.emerald : AzColors.textSecondary, size: 18),
+                                              ),
+                                              const SizedBox(width: 12),
+                                              Expanded(
+                                                child: Column(
+                                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text((c['user_name'] ?? 'Client').toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                                                    Text('Status: ${st.toUpperCase()} • ${c['total_duration_minutes'] ?? 0} mins', style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
+                                                  ],
+                                                ),
+                                              ),
+                                              const Text('Open ›', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                                            ],
+                                          ),
+                                        ),
+                                      );
+                                    }).toList(),
+                            ),
+
+                            // Tab 3: Payouts & Slots
+                            ListView(
+                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: SaffronGlowButton(
+                                        label: 'Request Payout',
+                                        onTap: () => _openPayoutSheet(astro, stats),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: OutlinedButton.icon(
+                                        icon: const Icon(Icons.schedule_rounded, size: 18),
+                                        label: const Text('Time Slots'),
+                                        onPressed: () => _openSlotsSheet((astro['available_slots'] ?? '').toString()),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                const SectionHeader(title: 'Payout Requests'),
+                                ...payouts.map((p) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: GlassCard(
+                                        borderRadius: 14,
+                                        padding: const EdgeInsets.all(12),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text((p['invoice_number'] ?? '#${p['id']}').toString(), style: const TextStyle(fontWeight: FontWeight.w800)),
+                                                Text('Net: ₹${p['net_payable']} (TDS: ₹${p['tds_amount']})', style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
+                                              ],
+                                            ),
+                                            Text((p['status'] ?? 'pending').toString().toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                                          ],
+                                        ),
+                                      ),
+                                    )),
+                                const SizedBox(height: 12),
+                                const SectionHeader(title: 'Recent Wallet Transactions'),
+                                ...txs.map((t) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: GlassCard(
+                                        borderRadius: 14,
+                                        padding: const EdgeInsets.all(12),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Expanded(child: Text((t['description'] ?? '').toString(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+                                            Text('${t['type'] == 'credit' ? '+' : '-'}₹${t['amount']}', style: TextStyle(fontWeight: FontWeight.w800, color: t['type'] == 'credit' ? AzColors.emerald : AzColors.textPrimary)),
+                                          ],
+                                        ),
+                                      ),
+                                    )),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+            bottomNavigationBar: BottomNavigationBar(
+              currentIndex: _tab,
+              type: BottomNavigationBarType.fixed,
+              selectedItemColor: AzColors.saffron,
+              onTap: (i) => setState(() => _tab = i),
+              items: const [
+                BottomNavigationBarItem(icon: Icon(Icons.event_note_rounded), label: 'Bookings'),
+                BottomNavigationBarItem(icon: Icon(Icons.help_outline_rounded), label: 'Questions'),
+                BottomNavigationBarItem(icon: Icon(Icons.chat_rounded), label: 'Live Chat'),
+                BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_rounded), label: 'Payouts'),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _kpiBox(String label, String val) {
+    return Expanded(
+      child: GlassCard(
+        borderRadius: 14,
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        child: Column(
+          children: [
+            Text(val, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AzColors.textPrimary)),
+            const SizedBox(height: 2),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AzColors.textSecondary)),
+          ],
+        ),
+      ),
+    );
+  }
+}
