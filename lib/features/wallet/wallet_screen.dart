@@ -83,8 +83,11 @@ class _WalletScreenState extends State<WalletScreen> {
       }
     } catch (e) {
       if (mounted) {
+        if (e.toString().contains('Session expired')) {
+          AuthService.currentUser.value = null;
+        }
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+          SnackBar(content: Text(ApiClient.formatError(e))),
         );
       }
     } finally {

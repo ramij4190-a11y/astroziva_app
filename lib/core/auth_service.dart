@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'api_client.dart';
 
@@ -63,6 +64,12 @@ class AuthService {
   static List<Map<String, dynamic>> questionOrders = [];
 
   static Future<void> init() async {
+    ApiClient.onUnauthorized = () {
+      currentUser.value = null;
+      transactions = [];
+      bookings = [];
+      questionOrders = [];
+    };
     try {
       final cfgRes = await ApiClient().client.get('/mobile_app.php', queryParameters: {'action': 'config'});
       if (cfgRes.data is Map<String, dynamic> && cfgRes.data['success'] == true) {
@@ -91,21 +98,25 @@ class AuthService {
     String name = '',
     String email = '',
   }) async {
-    final res = await ApiClient().client.post(
-      '/mobile_app.php',
-      queryParameters: {'action': 'auth_mobile'},
-      data: {'phone': phone, 'pin': pin, 'name': name, 'email': email},
-    );
-    final data = res.data as Map<String, dynamic>;
-    if (data['success'] != true || (data['token'] ?? '').toString().isEmpty) {
-      throw Exception(data['error'] ?? 'Login failed');
+    try {
+      final res = await ApiClient().client.post(
+        '/mobile_app.php',
+        queryParameters: {'action': 'auth_mobile'},
+        data: {'phone': phone, 'pin': pin, 'name': name, 'email': email},
+      );
+      final data = res.data as Map<String, dynamic>;
+      if (data['success'] != true || (data['token'] ?? '').toString().isEmpty) {
+        throw Exception(data['error'] ?? 'Login failed');
+      }
+      await ApiClient.storage.write(key: 'jwt_token', value: data['token'].toString());
+      final user = AzUser.fromJson(Map<String, dynamic>.from(data['user'] as Map));
+      await ApiClient.storage.write(key: 'user_phone', value: user.phone);
+      currentUser.value = user;
+      await refreshProfile();
+      return user;
+    } catch (e) {
+      throw Exception(ApiClient.formatError(e));
     }
-    await ApiClient.storage.write(key: 'jwt_token', value: data['token'].toString());
-    final user = AzUser.fromJson(Map<String, dynamic>.from(data['user'] as Map));
-    await ApiClient.storage.write(key: 'user_phone', value: user.phone);
-    currentUser.value = user;
-    await refreshProfile();
-    return user;
   }
 
   static Future<void> refreshProfile() async {
@@ -117,6 +128,13 @@ class AuthService {
         transactions = _listOf(d['transactions']);
         bookings = _listOf(d['bookings']);
         questionOrders = _listOf(d['question_orders']);
+      }
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 401) {
+        currentUser.value = null;
+        transactions = [];
+        bookings = [];
+        questionOrders = [];
       }
     } catch (_) {}
   }

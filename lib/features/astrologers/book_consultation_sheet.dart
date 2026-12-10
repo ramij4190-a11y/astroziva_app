@@ -209,7 +209,7 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+          SnackBar(content: Text(ApiClient.formatError(e))),
         );
       }
     } finally {
