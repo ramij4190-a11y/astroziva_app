@@ -95,7 +95,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                           borderRadius: BorderRadius.circular(999),
                           gradient: active ? const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)]) : null,
                           color: active ? null : Colors.white,
-                          border: Border.all(color: active ? Colors.transparent : const Color(0xFFE2E8F0)),
+                          border: Border.all(color: active ? Colors.transparent : const Color(0xFFF6EEE0)),
                         ),
                         child: Text(f, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: active ? Colors.white : AzColors.textSecondary)),
                       ),
@@ -142,7 +142,7 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: online ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                          color: online ? const Color(0xFFDCFCE7) : const Color(0xFFFFF7ED),
                                           borderRadius: BorderRadius.circular(999),
                                         ),
                                         child: Text(online ? '● Online' : 'Booking', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: online ? AzColors.emerald : AzColors.textSecondary)),

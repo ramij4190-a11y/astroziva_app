@@ -54,7 +54,7 @@ class _PujaHomeScreenState extends State<PujaHomeScreen> {
       {'emoji': '🌿', 'label': 'Health', 'bg': const Color(0xFFF0FDF4)},
       {'emoji': '💍', 'label': 'Marriage', 'bg': const Color(0xFFFDF2F8)},
       {'emoji': '🪐', 'label': 'Navagraha', 'bg': const Color(0xFFEFF6FF)},
-      {'emoji': '🙏', 'label': 'Pitra Dosh', 'bg': const Color(0xFFF5F3FF)},
+      {'emoji': '🙏', 'label': 'Pitra Dosh', 'bg': const Color(0xFFFFF7ED)},
       {'emoji': '🪔', 'label': 'Chadhawa', 'bg': const Color(0xFFFFF7ED)},
     ];
 
@@ -272,7 +272,7 @@ class _PujaHomeScreenState extends State<PujaHomeScreen> {
                           decoration: BoxDecoration(
                             color: c['bg'] as Color,
                             borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: const Color(0xFFF6EEE0)),
                           ),
                           child: Text(c['emoji'] as String, style: const TextStyle(fontSize: 21)),
                         ),

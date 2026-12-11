@@ -69,7 +69,7 @@ class _KundliScreenState extends State<KundliScreen> {
                   width: 138,
                   borderRadius: 16,
                   tint: active ? const Color(0xFFFFF7ED) : Colors.white,
-                  borderColor: active ? AzColors.saffron : const Color(0xFFE2E8F0),
+                  borderColor: active ? AzColors.saffron : const Color(0xFFF6EEE0),
                   padding: const EdgeInsets.all(10),
                   onTap: () => setState(() { _activeTool = t['title']!; _result = null; }),
                   child: Column(

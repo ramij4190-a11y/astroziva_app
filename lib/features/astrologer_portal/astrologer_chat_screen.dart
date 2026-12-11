@@ -401,7 +401,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                           decoration: InputDecoration(
                             hintText: 'Write your reply to ${widget.userName}...',
                             filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
+                            fillColor: const Color(0xFFFFFAF5),
                             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(999),

@@ -268,14 +268,14 @@ class _HomeScreenState extends State<HomeScreen> {
       {'emoji': '💰', 'label': 'Wealth', 'bg': const Color(0xFFFEFCE8)},
       {'emoji': '🏠', 'label': 'Vastu', 'bg': const Color(0xFFFFF7ED)},
       {'emoji': '🌿', 'label': 'Health', 'bg': const Color(0xFFF0FDF4)},
-      {'emoji': '📚', 'label': 'Education', 'bg': const Color(0xFFF5F3FF)},
-      {'emoji': '⚖️', 'label': 'Legal', 'bg': const Color(0xFFF8FAFC)},
+      {'emoji': '📚', 'label': 'Education', 'bg': const Color(0xFFFFF7ED)},
+      {'emoji': '⚖️', 'label': 'Legal', 'bg': const Color(0xFFFFFAF5)},
     ];
     final tools = [
       {'icon': '📜', 'label': 'Janam Kundli', 'bg': const Color(0xFFFFF7ED)},
       {'icon': '❤️', 'label': 'Kundli Match', 'bg': const Color(0xFFFFF1F2)},
       {'icon': '🌙', 'label': 'Moon Sign', 'bg': const Color(0xFFEFF6FF)},
-      {'icon': '🪐', 'label': 'Sade Sati', 'bg': const Color(0xFFF5F3FF)},
+      {'icon': '🪐', 'label': 'Sade Sati', 'bg': const Color(0xFFFFF7ED)},
       {'icon': '👶', 'label': 'Baby Names', 'bg': const Color(0xFFFEFCE8)},
       {'icon': '🔢', 'label': 'Numerology', 'bg': const Color(0xFFF0FDF4)},
       {'icon': '🎨', 'label': 'Lucky Color', 'bg': const Color(0xFFFDF2F8)},
@@ -391,7 +391,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         shape: BoxShape.circle,
                                         gradient: online
                                             ? const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFEA580C), Color(0xFFEC4899)])
-                                            : const LinearGradient(colors: [Color(0xFFCBD5E1), Color(0xFFE2E8F0)]),
+                                            : const LinearGradient(colors: [Color(0xFFFED7AA), Color(0xFFF6EEE0)]),
                                       ),
                                       child: Container(
                                         padding: const EdgeInsets.all(2),
@@ -496,7 +496,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           decoration: BoxDecoration(
                             color: c['bg'] as Color,
                             borderRadius: BorderRadius.circular(15),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: const Color(0xFFF6EEE0)),
                           ),
                           child: Text(c['emoji'] as String, style: const TextStyle(fontSize: 21)),
                         ),
@@ -552,7 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                     decoration: BoxDecoration(
-                                      color: online ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                      color: online ? const Color(0xFFDCFCE7) : const Color(0xFFFFF7ED),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(online ? '● Online' : 'Booking', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: online ? AzColors.emerald : AzColors.textSecondary)),
@@ -714,7 +714,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             width: 218,
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(20),
-                              boxShadow: [BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(0, 6))],
+                              boxShadow: [BoxShadow(color: const Color(0xFF1E293B).withValues(alpha: 0.10), blurRadius: 14, offset: const Offset(0, 6))],
                             ),
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(20),

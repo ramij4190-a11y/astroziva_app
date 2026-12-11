@@ -20,20 +20,30 @@ Future<void> launchTrustedUrl(BuildContext context, String rawUrl) async {
 }
 
 class AzColors {
-  static const Color bgCanvas = Color(0xFFF8FAFC);
+  static const Color bgCanvas = Color(0xFFFFFAF5);
   static const Color surfaceWhite = Color(0xFFFFFFFF);
+  static const Color surfaceWarm = Color(0xFFFFF7ED);
+  static const Color peachWash = Color(0xFFFFEDD5);
   static const Color saffron = Color(0xFFEA580C);
-  static const Color royalPlum = Color(0xFF28183A);
+  static const Color saffronDeep = Color(0xFFC2410C);
+  static const Color royalPlum = Color(0xFF7C2D12);
   static const Color gold = Color(0xFFF59E0B);
+  static const Color amberGold = Color(0xFFF9AE10);
   static const Color emerald = Color(0xFF16A34A);
-  static const Color textPrimary = Color(0xFF0F172A);
-  static const Color textSecondary = Color(0xFF475569);
-  static const Color textMuted = Color(0xFF94A3B8);
-  static const Color borderLight = Color(0xFFE2E8F0);
+  static const Color textPrimary = Color(0xFF1E293B);
+  static const Color textSecondary = Color(0xFF334155);
+  static const Color textMuted = Color(0xFF64748B);
+  static const Color borderLight = Color(0xFFF6EEE0);
+  static const Color borderAccent = Color(0xFFFED7AA);
   static const LinearGradient headerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF28183A), Color(0xFF4C1D95), Color(0xFF7C2D12)],
+    colors: [Color(0xFFC2410C), Color(0xFFEA580C), Color(0xFFF97316)],
+  );
+  static const LinearGradient brandGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFEA5A0B), Color(0xFFF9AE10)],
   );
 }
 
@@ -135,7 +145,7 @@ class _WorldSegment extends StatelessWidget {
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w800,
-              color: active ? AzColors.royalPlum : Colors.white.withValues(alpha: 0.85),
+              color: active ? AzColors.saffronDeep : Colors.white.withValues(alpha: 0.90),
             ),
           ),
         ),
@@ -159,7 +169,7 @@ InputDecoration azInputDecoration(String label, {String? hint, String? prefixTex
     prefixText: prefixText,
     prefixIcon: icon != null ? Icon(icon, color: AzColors.saffron, size: 19) : null,
     filled: true,
-    fillColor: const Color(0xFFF8FAFC),
+    fillColor: AzColors.bgCanvas,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AzColors.borderLight)),
     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: AzColors.borderLight)),
@@ -178,7 +188,7 @@ class LightAmbientBackground extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFFFFFFF), Color(0xFFF8FAFC)],
+          colors: [Color(0xFFFFFFFF), Color(0xFFFFFAF5)],
         ),
       ),
       child: child,
@@ -218,14 +228,14 @@ class GlassCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         color: tint ?? Colors.white,
         border: Border.all(
-          color: borderColor ?? const Color(0xFFE2E8F0),
+          color: borderColor ?? AzColors.borderLight,
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.045),
-            blurRadius: 14,
-            offset: const Offset(0, 4),
+            color: AzColors.saffron.withValues(alpha: 0.06),
+            blurRadius: 16,
+            offset: const Offset(0, 5),
           ),
         ],
       ),
@@ -265,9 +275,7 @@ class SaffronGlowButton extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(999),
-        gradient: const LinearGradient(
-          colors: [Color(0xFFEA580C), Color(0xFFF97316)],
-        ),
+        gradient: AzColors.brandGradient,
         boxShadow: [
           BoxShadow(
             color: AzColors.saffron.withValues(alpha: 0.25),

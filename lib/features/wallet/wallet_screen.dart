@@ -138,10 +138,10 @@ class _WalletScreenState extends State<WalletScreen> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(22),
-                    gradient: const LinearGradient(colors: [Color(0xFF28183A), Color(0xFF4C1D95)]),
+                    gradient: AzColors.headerGradient,
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFF28183A).withValues(alpha: 0.2),
+                        color: AzColors.saffron.withValues(alpha: 0.22),
                         blurRadius: 18,
                         offset: const Offset(0, 8),
                       ),
@@ -191,10 +191,10 @@ class _WalletScreenState extends State<WalletScreen> {
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(999),
                           gradient: selected
-                              ? const LinearGradient(colors: [Color(0xFFEA580C), Color(0xFFF97316)])
+                              ? AzColors.brandGradient
                               : null,
                           color: selected ? null : Colors.white,
-                          border: Border.all(color: selected ? Colors.transparent : const Color(0xFFE2E8F0)),
+                          border: Border.all(color: selected ? Colors.transparent : AzColors.borderLight),
                         ),
                         child: Text(
                           '₹$amt',

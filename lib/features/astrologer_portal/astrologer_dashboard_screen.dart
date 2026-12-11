@@ -967,7 +967,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                         child: Row(
                                           children: [
                                             CircleAvatar(
-                                              backgroundColor: active ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                              backgroundColor: active ? const Color(0xFFDCFCE7) : const Color(0xFFFFF7ED),
                                               child: Icon(Icons.chat_bubble_rounded, color: active ? AzColors.emerald : AzColors.textSecondary, size: 18),
                                             ),
                                             const SizedBox(width: 12),
@@ -988,7 +988,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                                       Container(
                                                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                                         decoration: BoxDecoration(
-                                                          color: active ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                                          color: active ? const Color(0xFFDCFCE7) : const Color(0xFFFFF7ED),
                                                           borderRadius: BorderRadius.circular(999),
                                                         ),
                                                         child: Text(

@@ -76,7 +76,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: online ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                        color: online ? const Color(0xFFDCFCE7) : const Color(0xFFFFF7ED),
                                         borderRadius: BorderRadius.circular(999),
                                       ),
                                       child: Text(online ? '● Online - Ready to Chat' : 'Available for Booking', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: online ? AzColors.emerald : AzColors.textSecondary)),
@@ -159,7 +159,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                                   decoration: BoxDecoration(
-                                    color: active ? const Color(0xFFFFF7ED) : const Color(0xFFF8FAFC),
+                                    color: active ? const Color(0xFFFFF7ED) : const Color(0xFFFFFAF5),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(color: active ? AzColors.saffron : AzColors.borderLight, width: active ? 1.5 : 1),
                                   ),

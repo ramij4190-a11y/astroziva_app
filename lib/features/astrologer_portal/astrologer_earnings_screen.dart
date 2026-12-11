@@ -322,7 +322,7 @@ class _AstrologerEarningsScreenState extends State<AstrologerEarningsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
+        color: const Color(0xFFFFFAF5),
         borderRadius: BorderRadius.circular(8),
         border: Border.all(color: AzColors.borderLight),
       ),

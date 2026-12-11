@@ -17,7 +17,6 @@ class PujaDetailScreen extends StatefulWidget {
 class _PujaDetailScreenState extends State<PujaDetailScreen> {
   late Future<Map<String, dynamic>> _future;
   int? _selectedPackageId;
-  bool _includePrasad = false;
   bool _expandStory = false;
   int _galleryIndex = 0;
 
@@ -61,9 +60,8 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                 );
 
             final prasadAvail = p['is_prasad_available'] == true;
-            final prasadFee = ((p['prasad_delivery_fee'] ?? 0) as num).toInt();
             final basePrice = ((selectedPkg?['price'] ?? p['price'] ?? 351) as num).toInt();
-            final total = basePrice + (_includePrasad && prasadAvail ? prasadFee : 0);
+            final total = basePrice;
 
             final gallery = (p['gallery'] as List?)?.map((e) => e.toString()).where((e) => e.isNotEmpty).toList() ??
                 [(p['image'] ?? '').toString()].where((e) => e.isNotEmpty).toList();
@@ -397,27 +395,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                         }),
                       ],
 
-                      // 4. Optional Prasad Delivery Toggle
-                      if (prasadAvail)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 16),
-                          child: GlassCard(
-                            borderRadius: 18,
-                            tint: _includePrasad ? const Color(0xFFECFDF5) : Colors.white.withValues(alpha: 0.9),
-                            borderColor: _includePrasad ? AzColors.emerald : AzColors.borderLight,
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            child: SwitchListTile(
-                              contentPadding: EdgeInsets.zero,
-                              activeThumbColor: AzColors.saffron,
-                              title: Text('Include Temple Prasad (+₹$prasadFee)', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
-                              subtitle: const Text('Blessed Prasad box delivered to your home', style: TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
-                              value: _includePrasad,
-                              onChanged: (v) => setState(() => _includePrasad = v),
-                            ),
-                          ),
-                        ),
-
-                      // 5. Divine Benefits (Parsed cleanly — NO raw JSON)
+                      // 4. Divine Benefits (Parsed cleanly — NO raw JSON)
                       if (benefitsList.isNotEmpty) ...[
                         const SectionHeader(title: 'Divine Blessings & Benefits', subtitle: 'Why devotees perform this sacred Seva'),
                         ...benefitsList.map((b) => Padding(
@@ -614,7 +592,6 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                                   context,
                                   puja: p,
                                   selectedPackage: selectedPkg,
-                                  includePrasad: _includePrasad && prasadAvail,
                                 ),
                               ),
                             ),

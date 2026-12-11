@@ -19,7 +19,7 @@ class HtmlBridgeView extends StatefulWidget {
     this.webIframeUrl,
     required this.onMessage,
     this.onExternalNavigation,
-    this.backgroundColor = const Color(0xFFF8FAFC),
+    this.backgroundColor = const Color(0xFFFFFAF5),
   });
 
   @override

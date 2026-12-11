@@ -236,32 +236,59 @@ class PujaChadhawaDetailScreen extends StatefulWidget {
 }
 
 class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
-  late Future<List<Map<String, dynamic>>> _future;
+  late Future<Map<String, dynamic>> _future;
   final Set<int> _selectedIds = {};
+  bool _includePuja = false;
+  int? _selectedPackageId;
 
   @override
   void initState() {
     super.initState();
     final id = (widget.puja['id'] as num?)?.toInt() ?? 0;
-    _future = SyncRepository.fetchPujaChadhawas(id);
+    _future = _loadBundle(id);
+  }
+
+  Future<Map<String, dynamic>> _loadBundle(int id) async {
+    final results = await Future.wait([
+      SyncRepository.fetchPujaChadhawas(id),
+      SyncRepository.fetchPujaDetail(id).catchError((_) => <String, dynamic>{}),
+    ]);
+    return {
+      'chadhawas': results[0] as List<Map<String, dynamic>>,
+      'detail': results[1] as Map<String, dynamic>,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
-    final p = widget.puja;
     return LightAmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: buildAzHeader(showBack: true, subtitle: '• Sacred Chadhawa'),
-        body: FutureBuilder<List<Map<String, dynamic>>>(
+        body: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
             if (snap.connectionState == ConnectionState.waiting && snap.data == null) {
               return const Center(child: CircularProgressIndicator());
             }
-            final items = snap.data ?? [];
+            final items = (snap.data?['chadhawas'] as List<Map<String, dynamic>>?) ?? [];
+            final detail = (snap.data?['detail'] as Map<String, dynamic>?) ?? {};
+            final p = (detail['puja'] as Map<String, dynamic>?) ?? widget.puja;
+            final pkgs = (detail['packages'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+
+            if (_selectedPackageId == null && pkgs.isNotEmpty) {
+              _selectedPackageId = (pkgs.first['id'] as num?)?.toInt();
+            }
+            final selectedPkg = pkgs.cast<Map<String, dynamic>?>().firstWhere(
+                  (pk) => (pk?['id'] as num?)?.toInt() == _selectedPackageId,
+                  orElse: () => pkgs.isNotEmpty ? pkgs.first : null,
+                );
+
             final selectedItems = items.where((c) => _selectedIds.contains((c['id'] as num?)?.toInt() ?? 0)).toList();
-            final total = selectedItems.fold<int>(0, (sum, c) => sum + ((c['price'] ?? 0) as num).toInt());
+            final chadhawasTotal = selectedItems.fold<int>(0, (sum, c) => sum + ((c['price'] ?? 0) as num).toInt());
+            final pujaPrice = _includePuja ? ((selectedPkg?['price'] ?? p['price'] ?? 351) as num).toInt() : 0;
+            final total = chadhawasTotal + pujaPrice;
+            final hasSelection = selectedItems.isNotEmpty || _includePuja;
 
             return Column(
               children: [
@@ -286,7 +313,7 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, __, ___) => Container(
                                     width: double.infinity,
-                                    color: const Color(0xFFFFF7ED),
+                                    color: AzColors.surfaceWarm,
                                     child: const Center(child: Icon(Icons.temple_hindu, color: AzColors.saffron, size: 42)),
                                   ),
                                 ),
@@ -313,6 +340,113 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
+
+                      // Optional Add-On: Add Sacred Puja Sankalp (matching website Chadhawa page)
+                      const SectionHeader(
+                        title: 'Add Sacred Puja Sankalp',
+                        subtitle: 'Combine main Vedic Puja with your Chadhawa offerings',
+                      ),
+                      GlassCard(
+                        borderRadius: 18,
+                        tint: _includePuja ? AzColors.surfaceWarm : Colors.white,
+                        borderColor: _includePuja ? AzColors.saffron : AzColors.borderLight,
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: AzColors.peachWash,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(Icons.temple_hindu_rounded, color: AzColors.saffron, size: 22),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        (p['name'] ?? 'Sacred Puja Sankalp').toString(),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary),
+                                      ),
+                                      Text(
+                                        'From ₹${selectedPkg?['price'] ?? p['price'] ?? 351} • Name & Gotra Sankalp',
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AzColors.textSecondary),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: () => setState(() => _includePuja = !_includePuja),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                    decoration: BoxDecoration(
+                                      color: _includePuja ? AzColors.saffron : AzColors.surfaceWarm,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: AzColors.saffron),
+                                    ),
+                                    child: Text(
+                                      _includePuja ? 'Added ✓' : '+ Add Puja',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: _includePuja ? Colors.white : AzColors.saffron,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (_includePuja && pkgs.isNotEmpty) ...[
+                              const SizedBox(height: 10),
+                              const Divider(height: 1, color: AzColors.borderLight),
+                              const SizedBox(height: 10),
+                              const Text(
+                                'Select Seva Package:',
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.textSecondary),
+                              ),
+                              const SizedBox(height: 6),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: pkgs.map((pk) {
+                                  final pkId = (pk['id'] as num?)?.toInt();
+                                  final act = pkId == _selectedPackageId;
+                                  return GestureDetector(
+                                    onTap: () => setState(() => _selectedPackageId = pkId),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                      decoration: BoxDecoration(
+                                        color: act ? AzColors.saffron : Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(color: act ? AzColors.saffron : AzColors.borderAccent),
+                                      ),
+                                      child: Text(
+                                        '${pk['name']} • ₹${pk['price']}',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w800,
+                                          color: act ? Colors.white : AzColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+
                       const SectionHeader(
                         title: 'Select Sacred Chadhawa Offerings',
                         subtitle: 'Tap + Add to include multiple offerings in one Sankalp',
@@ -399,7 +533,7 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                     ],
                   ),
                 ),
-                if (selectedItems.isNotEmpty)
+                if (hasSelection)
                   ClipRRect(
                     child: BackdropFilter(
                       filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
@@ -420,7 +554,9 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                      '${selectedItems.length} ${selectedItems.length == 1 ? 'Offering' : 'Offerings'} Selected',
+                                      _includePuja
+                                          ? 'Puja + ${selectedItems.length} Chadhawa'
+                                          : '${selectedItems.length} ${selectedItems.length == 1 ? 'Offering' : 'Offerings'} Selected',
                                       style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
                                     ),
                                     Text('₹$total', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AzColors.textPrimary)),
@@ -432,13 +568,15 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                                 flex: 6,
                                 child: SaffronGlowButton(
                                   icon: Icons.local_florist_rounded,
-                                  label: 'Offer Sankalp  →',
+                                  label: 'Book Sankalp  →',
                                   padding: const EdgeInsets.symmetric(vertical: 14),
                                   onTap: () => showBookChadhawaCartSheet(
                                     context,
                                     puja: p,
                                     items: selectedItems,
-                                    totalAmount: total,
+                                    availableChadhawas: items,
+                                    addedPujaPackage: selectedPkg,
+                                    includePuja: _includePuja,
                                   ),
                                 ),
                               ),

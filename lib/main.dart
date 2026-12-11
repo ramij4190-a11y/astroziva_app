@@ -46,7 +46,7 @@ class AstroZivaApp extends StatelessWidget {
           seedColor: AzColors.saffron,
           brightness: Brightness.light,
           primary: AzColors.saffron,
-          secondary: AzColors.royalPlum,
+          secondary: AzColors.saffronDeep,
           surface: AzColors.surfaceWhite,
         ),
         scaffoldBackgroundColor: AzColors.bgCanvas,
@@ -66,7 +66,7 @@ class AstroZivaApp extends StatelessWidget {
                   gradient: RadialGradient(
                     center: Alignment.center,
                     radius: 1.15,
-                    colors: [Color(0xFFFFFFFF), Color(0xFFE2E8F0)],
+                    colors: [Color(0xFFFFFFFF), Color(0xFFFFEDD5)],
                   ),
                 ),
                 alignment: Alignment.center,
@@ -77,9 +77,9 @@ class AstroZivaApp extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: AzColors.bgCanvas,
                     borderRadius: BorderRadius.circular(38),
-                    border: Border.all(color: const Color(0xFF0F172A), width: 6),
+                    border: Border.all(color: const Color(0xFF1E293B), width: 6),
                     boxShadow: [
-                      BoxShadow(color: const Color(0xFF0F172A).withValues(alpha: 0.14), blurRadius: 36, offset: const Offset(0, 16)),
+                      BoxShadow(color: const Color(0xFF1E293B).withValues(alpha: 0.14), blurRadius: 36, offset: const Offset(0, 16)),
                     ],
                   ),
                   clipBehavior: Clip.antiAlias,
@@ -191,10 +191,10 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          border: const Border(top: BorderSide(color: Color(0xFFE2E8F0), width: 1)),
+          border: const Border(top: BorderSide(color: AzColors.borderLight, width: 1)),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+              color: AzColors.saffron.withValues(alpha: 0.06),
               blurRadius: 16,
               offset: const Offset(0, -4),
             ),

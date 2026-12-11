@@ -344,7 +344,7 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                       decoration: BoxDecoration(
-                        color: taken ? const Color(0xFFF1F5F9) : (active ? const Color(0xFFFFF7ED) : Colors.white),
+                        color: taken ? const Color(0xFFFFF7ED) : (active ? const Color(0xFFFFF7ED) : Colors.white),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(color: active ? AzColors.saffron : AzColors.borderLight, width: active ? 1.5 : 1),
                       ),

@@ -47,7 +47,7 @@ class _AstrologerKundliScreenState extends State<AstrologerKundliScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
+      backgroundColor: const Color(0xFFFFFAF5),
       appBar: buildAzHeader(showBack: true, subtitle: '• Kundli: ${widget.clientName}'),
       body: FutureBuilder<String>(
         future: _urlFuture,
@@ -60,7 +60,7 @@ class _AstrologerKundliScreenState extends State<AstrologerKundliScreen> {
             baseUrl: 'https://www.astroziva.com',
             channelName: 'KundliBridge',
             webIframeUrl: snap.data!,
-            backgroundColor: const Color(0xFFF8FAFC),
+            backgroundColor: const Color(0xFFFFFAF5),
             onMessage: (_) {},
           );
         },
