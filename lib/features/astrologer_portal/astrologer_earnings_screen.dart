@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../core/glass_ui.dart';
 
-class AstrologerEarningsScreen extends StatelessWidget {
+class AstrologerEarningsScreen extends StatefulWidget {
   final Map<String, dynamic> stats;
+  final List<Map<String, dynamic>> dailyEarnings;
   final List<Map<String, dynamic>> transactions;
   final List<Map<String, dynamic>> payouts;
   final VoidCallback onRequestPayout;
@@ -10,13 +11,43 @@ class AstrologerEarningsScreen extends StatelessWidget {
   const AstrologerEarningsScreen({
     super.key,
     required this.stats,
+    required this.dailyEarnings,
     required this.transactions,
     required this.payouts,
     required this.onRequestPayout,
   });
 
   @override
+  State<AstrologerEarningsScreen> createState() => _AstrologerEarningsScreenState();
+}
+
+class _AstrologerEarningsScreenState extends State<AstrologerEarningsScreen> {
+  String _selectedDate = ''; // '' = all dates, 'YYYY-MM-DD' = specific date
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now,
+      firstDate: DateTime(now.year - 2),
+      lastDate: now,
+    );
+    if (picked != null && mounted) {
+      final d = '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+      setState(() => _selectedDate = d);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final stats = widget.stats;
+    final filteredDaily = _selectedDate.isEmpty
+        ? widget.dailyEarnings
+        : widget.dailyEarnings.where((d) => (d['date'] ?? '').toString() == _selectedDate).toList();
+    final filteredTx = _selectedDate.isEmpty
+        ? widget.transactions
+        : widget.transactions.where((t) => (t['created_at'] ?? '').toString().startsWith(_selectedDate)).toList();
+
     return LightAmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
@@ -107,7 +138,7 @@ class AstrologerEarningsScreen extends StatelessWidget {
                     label: 'Request Payout  →',
                     onTap: () {
                       Navigator.of(context).pop();
-                      onRequestPayout();
+                      widget.onRequestPayout();
                     },
                   ),
                 ],
@@ -157,10 +188,70 @@ class AstrologerEarningsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 18),
 
-            // 4. Payout History
-            if (payouts.isNotEmpty) ...[
+            // 4. Date-Wise Earnings Breakdown
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(child: SectionHeader(title: 'Date-Wise Breakdown', subtitle: 'Filter earnings & ledger by date')),
+                Row(
+                  children: [
+                    if (_selectedDate.isNotEmpty)
+                      TextButton(
+                        onPressed: () => setState(() => _selectedDate = ''),
+                        child: const Text('All', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                      ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.calendar_today_rounded, size: 14, color: AzColors.saffron),
+                      label: Text(_selectedDate.isEmpty ? 'Pick Date' : _selectedDate, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AzColors.saffron),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      onPressed: _pickDate,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            if (filteredDaily.isEmpty)
+              const Padding(padding: EdgeInsets.all(14), child: Center(child: Text('No earnings recorded on selected date.')))
+            else
+              ...filteredDaily.map((d) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: GlassCard(
+                      borderRadius: 16,
+                      padding: const EdgeInsets.all(13),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text((d['date_label'] ?? d['date'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
+                              Text('₹${d['total'] ?? 0}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: AzColors.emerald)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              _miniTag('Consult: ₹${d['consultations'] ?? 0}'),
+                              _miniTag('Questions: ₹${d['questions'] ?? 0}'),
+                              _miniTag('Chats: ₹${d['chats'] ?? 0}'),
+                              _miniTag('Mall: ₹${d['mall'] ?? 0}'),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  )),
+            const SizedBox(height: 16),
+
+            // 5. Payout History
+            if (widget.payouts.isNotEmpty) ...[
               const SectionHeader(title: 'Payout History'),
-              ...payouts.map((p) => Padding(
+              ...widget.payouts.map((p) => Padding(
                     padding: const EdgeInsets.only(bottom: 8),
                     child: GlassCard(
                       borderRadius: 14,
@@ -185,12 +276,12 @@ class AstrologerEarningsScreen extends StatelessWidget {
               const SizedBox(height: 12),
             ],
 
-            // 5. Complete Wallet Ledger
-            const SectionHeader(title: 'Recent Wallet Ledger'),
-            if (transactions.isEmpty)
-              const Padding(padding: EdgeInsets.all(16), child: Center(child: Text('No wallet transactions yet.')))
+            // 6. Filtered Wallet Ledger
+            SectionHeader(title: _selectedDate.isEmpty ? 'Recent Wallet Ledger' : 'Ledger for $_selectedDate'),
+            if (filteredTx.isEmpty)
+              const Padding(padding: EdgeInsets.all(16), child: Center(child: Text('No wallet transactions found.')))
             else
-              ...transactions.map((t) {
+              ...filteredTx.map((t) {
                 final isCredit = (t['type'] ?? '').toString().toLowerCase() == 'credit';
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -224,6 +315,18 @@ class AstrologerEarningsScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _miniTag(String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AzColors.borderLight),
+      ),
+      child: Text(text, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AzColors.textSecondary)),
     );
   }
 

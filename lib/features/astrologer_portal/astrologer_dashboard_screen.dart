@@ -20,6 +20,8 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
   int _tab = 0; // 0: Bookings, 1: Questions, 2: Chats, 3: Payouts & Slots
   String _dateFilter = 'today'; // 'today' | 'upcoming' | 'completed' | 'all'
   String _orderSearch = '';
+  String _chatDateFilter = 'all'; // 'all' | 'today' | '7d' | 'YYYY-MM-DD'
+  String _chatSearch = '';
   bool _togglingOnline = false;
 
   @override
@@ -443,6 +445,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
           final chats = (data['chats'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
           final payouts = (data['payouts'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
           final txs = (data['wallet_transactions'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
+          final dailyEarnings = (data['daily_earnings'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
 
           final isOnline = astro['is_online'] == true;
           final filteredOrders = orders.where((o) {
@@ -455,6 +458,24 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
             if (_dateFilter == 'upcoming') return o['is_upcoming'] == true;
             if (_dateFilter == 'completed') {
               return (o['consultation_status'] ?? '').toString().toUpperCase() == 'COMPLETED';
+            }
+            return true;
+          }).toList();
+          final now = DateTime.now();
+          final sevenDaysAgo = DateTime(now.year, now.month, now.day).subtract(const Duration(days: 6));
+          final filteredChats = chats.where((c) {
+            final matchSearch = _chatSearch.isEmpty ||
+                '${c['user_name'] ?? ''} ${c['status'] ?? ''} ${c['date_label'] ?? ''}'
+                    .toLowerCase()
+                    .contains(_chatSearch);
+            if (!matchSearch) return false;
+            if (_chatDateFilter == 'today') return c['is_today'] == true;
+            if (_chatDateFilter == '7d') {
+              final dt = DateTime.tryParse((c['date_norm'] ?? '').toString());
+              return dt != null && !dt.isBefore(sevenDaysAgo);
+            }
+            if (_chatDateFilter != 'all') {
+              return (c['date_norm'] ?? '').toString() == _chatDateFilter;
             }
             return true;
           }).toList();
@@ -474,6 +495,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                     MaterialPageRoute(
                       builder: (_) => AstrologerEarningsScreen(
                         stats: stats,
+                        dailyEarnings: dailyEarnings,
                         transactions: txs,
                         payouts: payouts,
                         onRequestPayout: () => _openPayoutSheet(astro, stats),
@@ -608,6 +630,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                 MaterialPageRoute(
                                   builder: (_) => AstrologerEarningsScreen(
                                     stats: stats,
+                                    dailyEarnings: dailyEarnings,
                                     transactions: txs,
                                     payouts: payouts,
                                     onRequestPayout: () => _openPayoutSheet(astro, stats),
@@ -623,6 +646,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                 MaterialPageRoute(
                                   builder: (_) => AstrologerEarningsScreen(
                                     stats: stats,
+                                    dailyEarnings: dailyEarnings,
                                     transactions: txs,
                                     payouts: payouts,
                                     onRequestPayout: () => _openPayoutSheet(astro, stats),
@@ -831,46 +855,172 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                             // Tab 2: Live Chats
                             ListView(
                               padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-                              children: chats.isEmpty
-                                  ? [const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No chat sessions yet.')))]
-                                  : chats.map((c) {
-                                      final st = (c['status'] ?? 'ended').toString().toLowerCase();
-                                      final active = st == 'active' || st == 'pending' || st == 'accepted';
-                                      return Padding(
-                                        padding: const EdgeInsets.only(bottom: 10),
-                                        child: GlassCard(
-                                          borderRadius: 18,
-                                          padding: const EdgeInsets.all(14),
-                                          onTap: () => Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => AstrologerChatScreen(
-                                                sessionId: (c['id'] as num).toInt(),
-                                                userName: (c['user_name'] ?? 'Client').toString(),
-                                              ),
-                                            ),
-                                          ).then((_) => _reload()),
-                                          child: Row(
-                                            children: [
-                                              CircleAvatar(
-                                                backgroundColor: active ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
-                                                child: Icon(Icons.chat_bubble_rounded, color: active ? AzColors.emerald : AzColors.textSecondary, size: 18),
-                                              ),
-                                              const SizedBox(width: 12),
-                                              Expanded(
-                                                child: Column(
-                                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text((c['user_name'] ?? 'Client').toString(), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
-                                                    Text('Status: ${st.toUpperCase()} • ${c['total_duration_minutes'] ?? 0} mins', style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
-                                                  ],
-                                                ),
-                                              ),
-                                              const Text('Open ›', style: TextStyle(fontWeight: FontWeight.w800, color: AzColors.saffron)),
-                                            ],
+                              children: [
+                                GlassCard(
+                                  borderRadius: 14,
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+                                  child: TextField(
+                                    onChanged: (v) => setState(() => _chatSearch = v.toLowerCase().trim()),
+                                    decoration: const InputDecoration(
+                                      border: InputBorder.none,
+                                      prefixIcon: Icon(Icons.search, color: AzColors.saffron, size: 20),
+                                      hintText: 'Search client name, status or date...',
+                                      hintStyle: TextStyle(fontSize: 13, color: AzColors.textMuted),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      ...[
+                                        {'k': 'all', 'l': 'ALL'},
+                                        {'k': 'today', 'l': 'TODAY'},
+                                        {'k': '7d', 'l': 'LAST 7 DAYS'},
+                                      ].map((item) {
+                                        final key = item['k']!;
+                                        final act = _chatDateFilter == key;
+                                        return Padding(
+                                          padding: const EdgeInsets.only(right: 8),
+                                          child: ChoiceChip(
+                                            label: Text(item['l']!, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: act ? Colors.white : AzColors.textPrimary)),
+                                            selected: act,
+                                            selectedColor: AzColors.saffron,
+                                            onSelected: (_) => setState(() => _chatDateFilter = key),
+                                          ),
+                                        );
+                                      }),
+                                      ChoiceChip(
+                                        avatar: Icon(
+                                          Icons.calendar_today_rounded,
+                                          size: 14,
+                                          color: (_chatDateFilter != 'all' && _chatDateFilter != 'today' && _chatDateFilter != '7d')
+                                              ? Colors.white
+                                              : AzColors.saffron,
+                                        ),
+                                        label: Text(
+                                          (_chatDateFilter != 'all' && _chatDateFilter != 'today' && _chatDateFilter != '7d')
+                                              ? _chatDateFilter
+                                              : 'PICK DATE',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: (_chatDateFilter != 'all' && _chatDateFilter != 'today' && _chatDateFilter != '7d')
+                                                ? Colors.white
+                                                : AzColors.textPrimary,
                                           ),
                                         ),
-                                      );
-                                    }).toList(),
+                                        selected: _chatDateFilter != 'all' && _chatDateFilter != 'today' && _chatDateFilter != '7d',
+                                        selectedColor: AzColors.saffron,
+                                        onSelected: (_) async {
+                                          final picked = await showDatePicker(
+                                            context: context,
+                                            initialDate: DateTime.tryParse(_chatDateFilter) ?? DateTime.now(),
+                                            firstDate: DateTime(2024),
+                                            lastDate: DateTime.now().add(const Duration(days: 1)),
+                                          );
+                                          if (picked != null && mounted) {
+                                            final y = picked.year.toString().padLeft(4, '0');
+                                            final m = picked.month.toString().padLeft(2, '0');
+                                            final d = picked.day.toString().padLeft(2, '0');
+                                            setState(() => _chatDateFilter = '$y-$m-$d');
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                                  child: Text(
+                                    '${filteredChats.length} chat session(s)${_chatDateFilter == 'all' ? '' : ' • Filter: $_chatDateFilter'}',
+                                    style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                if (filteredChats.isEmpty)
+                                  const Padding(
+                                    padding: EdgeInsets.all(24),
+                                    child: Center(child: Text('No chat sessions in this filter.')),
+                                  )
+                                else
+                                  ...filteredChats.map((c) {
+                                    final st = (c['status'] ?? 'ended').toString().toLowerCase();
+                                    final active = st == 'active' || st == 'pending' || st == 'accepted';
+                                    final earning = (c['astrologer_earning'] as num?)?.toDouble() ?? 0;
+                                    final dateLabel = (c['date_label'] ?? '').toString();
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 10),
+                                      child: GlassCard(
+                                        borderRadius: 18,
+                                        padding: const EdgeInsets.all(14),
+                                        onTap: () => Navigator.of(context).push(
+                                          MaterialPageRoute(
+                                            builder: (_) => AstrologerChatScreen(
+                                              sessionId: (c['id'] as num).toInt(),
+                                              userName: (c['user_name'] ?? 'Client').toString(),
+                                            ),
+                                          ),
+                                        ).then((_) => _reload()),
+                                        child: Row(
+                                          children: [
+                                            CircleAvatar(
+                                              backgroundColor: active ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                              child: Icon(Icons.chat_bubble_rounded, color: active ? AzColors.emerald : AzColors.textSecondary, size: 18),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          (c['user_name'] ?? 'Client').toString(),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow.ellipsis,
+                                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                                        ),
+                                                      ),
+                                                      Container(
+                                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                        decoration: BoxDecoration(
+                                                          color: active ? const Color(0xFFDCFCE7) : const Color(0xFFF1F5F9),
+                                                          borderRadius: BorderRadius.circular(999),
+                                                        ),
+                                                        child: Text(
+                                                          st.toUpperCase(),
+                                                          style: TextStyle(
+                                                            fontSize: 9.5,
+                                                            fontWeight: FontWeight.w800,
+                                                            color: active ? AzColors.emerald : AzColors.textSecondary,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 3),
+                                                  Text(
+                                                    '${dateLabel.isNotEmpty ? '$dateLabel • ' : ''}${c['total_duration_minutes'] ?? 0} mins • Earned ₹${earning.toStringAsFixed(0)}',
+                                                    style: const TextStyle(fontSize: 12, color: AzColors.textSecondary, fontWeight: FontWeight.w600),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              st == 'pending' ? 'Accept ›' : 'Open ›',
+                                              style: const TextStyle(fontWeight: FontWeight.w800, color: AzColors.saffron),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }),
+                              ],
                             ),
 
                             // Tab 3: Payouts & Slots
@@ -886,6 +1036,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                     MaterialPageRoute(
                                       builder: (_) => AstrologerEarningsScreen(
                                         stats: stats,
+                                        dailyEarnings: dailyEarnings,
                                         transactions: txs,
                                         payouts: payouts,
                                         onRequestPayout: () => _openPayoutSheet(astro, stats),
