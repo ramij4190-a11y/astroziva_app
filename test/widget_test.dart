@@ -32,7 +32,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const AstroZivaApp());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 950));
 
     expect(find.text('Namaste 🙏'), findsOneWidget);
     expect(find.text('Astrology'), findsOneWidget);

@@ -38,7 +38,7 @@ class AzColors {
   static const LinearGradient headerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFFC2410C), Color(0xFFEA580C), Color(0xFFF97316)],
+    colors: [Color(0xFF28183A), Color(0xFF28183A)],
   );
   static const LinearGradient brandGradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -65,7 +65,7 @@ PreferredSizeWidget buildAzHeader({
     flexibleSpace: Container(decoration: const BoxDecoration(gradient: AzColors.headerGradient)),
     title: Row(
       children: [
-        Image.asset('assets/images/logomain.png', height: 26, fit: BoxFit.contain),
+        Image.asset('assets/images/logobanner.png', height: 28, fit: BoxFit.contain),
         if (subtitle != null) ...[
           const SizedBox(width: 8),
           Flexible(
