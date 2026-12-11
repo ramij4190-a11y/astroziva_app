@@ -205,7 +205,7 @@ class _SankalpCheckoutSheetState extends State<_SankalpCheckoutSheet> {
     if (_prasadAvailable && _needPrasad == null) {
       setState(() => _prasadError = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select Yes or No for "Need Prasad?".')),
+        const SnackBar(content: Text('Please select Yes or No for "Prasad Delivery?".')),
       );
       return false;
     }
@@ -676,7 +676,7 @@ class _SankalpCheckoutSheetState extends State<_SankalpCheckoutSheet> {
         const SizedBox(height: 16),
         Row(
           children: [
-            const Text('Need Prasad?', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+            const Text('Prasad Delivery?', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
             const Text(' *', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Color(0xFFDC2626))),
             const SizedBox(width: 8),
             Container(
@@ -687,7 +687,7 @@ class _SankalpCheckoutSheetState extends State<_SankalpCheckoutSheet> {
                 border: Border.all(color: _prasadFee > 0 ? AzColors.borderAccent : const Color(0xFFBBF7D0)),
               ),
               child: Text(
-                _prasadFee > 0 ? '+₹$_prasadFee Prasad + Delivery Charge' : 'FREE Delivery',
+                _prasadFee > 0 ? '+₹$_prasadFee (Prasad + Delivery Charge)' : 'FREE Delivery',
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -762,7 +762,7 @@ class _SankalpCheckoutSheetState extends State<_SankalpCheckoutSheet> {
           const Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
-              'Please select Yes or No for Need Prasad.',
+              'Please select Yes or No for Prasad Delivery.',
               style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFDC2626)),
             ),
           ),
