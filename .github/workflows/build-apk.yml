@@ -46,7 +46,7 @@ jobs:
           ASTROZIVA_KEY_PASS: ${{ secrets.ASTROZIVA_KEY_PASS }}
         run: |
           if [ -n "$ASTROZIVA_KEYSTORE_B64" ]; then
-            echo "$ASTROZIVA_KEYSTORE_B64" | base64 --decode > android/astroziva-upload.jks
+            echo "$ASTROZIVA_KEYSTORE_B64" | base64 --decode > android/app/astroziva-upload.jks
             cat <<EOF > android/key.properties
           storePassword=$ASTROZIVA_STORE_PASS
           keyPassword=$ASTROZIVA_KEY_PASS
