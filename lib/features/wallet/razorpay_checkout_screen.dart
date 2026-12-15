@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/glass_ui.dart';
 import '../../core/html_bridge_view.dart';
@@ -31,6 +33,96 @@ class RazorpayCheckoutScreen extends StatefulWidget {
 }
 
 class _RazorpayCheckoutScreenState extends State<RazorpayCheckoutScreen> {
+  Razorpay? _razorpay;
+  bool _popped = false;
+  String? _nativeError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!kIsWeb) {
+      _razorpay = Razorpay();
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_SUCCESS, _handleNativeSuccess);
+      _razorpay!.on(Razorpay.EVENT_PAYMENT_ERROR, _handleNativeError);
+      _razorpay!.on(Razorpay.EVENT_EXTERNAL_WALLET, _handleExternalWallet);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openNativeCheckout());
+    }
+  }
+
+  @override
+  void dispose() {
+    _razorpay?.clear();
+    super.dispose();
+  }
+
+  void _safePop(Map<String, dynamic> result) {
+    if (_popped || !mounted) return;
+    _popped = true;
+    Navigator.of(context).pop(result);
+  }
+
+  void _handleNativeSuccess(PaymentSuccessResponse response) {
+    _safePop({
+      'status': 'success',
+      'razorpay_payment_id': response.paymentId ?? '',
+      'razorpay_order_id': response.orderId ?? widget.orderId,
+      'razorpay_signature': response.signature ?? '',
+    });
+  }
+
+  void _handleNativeError(PaymentFailureResponse response) {
+    final code = response.code;
+    final msg = (response.message ?? '').trim();
+    if (code == Razorpay.PAYMENT_CANCELLED ||
+        msg.toLowerCase().contains('cancel') ||
+        msg.toLowerCase().contains('dismiss')) {
+      _safePop({'status': 'dismissed'});
+      return;
+    }
+    _safePop({
+      'status': 'failed',
+      'error': msg.isNotEmpty ? msg : 'Payment failed (code: $code)',
+    });
+  }
+
+  void _handleExternalWallet(ExternalWalletResponse response) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Opening ${response.walletName ?? 'External Wallet'}...')),
+    );
+  }
+
+  void _openNativeCheckout() {
+    if (!mounted || _razorpay == null) return;
+    final cleanPhone = widget.userPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+    final formattedPhone = cleanPhone.length == 10 ? '+91$cleanPhone' : cleanPhone;
+
+    final options = <String, dynamic>{
+      'key': widget.keyId,
+      'amount': widget.amountPaise,
+      'currency': 'INR',
+      'name': widget.title,
+      'description': widget.description,
+      'order_id': widget.orderId,
+      'prefill': <String, dynamic>{
+        'name': widget.userName,
+        if (formattedPhone.isNotEmpty) 'contact': formattedPhone,
+        if (widget.userEmail.isNotEmpty) 'email': widget.userEmail,
+      },
+      'theme': {'color': '#EA580C'},
+      'retry': {'enabled': true, 'max_count': 2},
+    };
+
+    try {
+      setState(() => _nativeError = null);
+      _razorpay!.open(options);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _nativeError = e.toString());
+      }
+    }
+  }
+
   Future<bool> _handleExternal(String rawUrl) async {
     final uri = Uri.tryParse(rawUrl);
     if (uri != null && !['http', 'https', 'about', 'data', 'javascript'].contains(uri.scheme.toLowerCase())) {
@@ -134,16 +226,64 @@ class _RazorpayCheckoutScreenState extends State<RazorpayCheckoutScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: buildAzHeader(showBack: true, subtitle: '• Secure Payment'),
-      body: HtmlBridgeView(
-        html: _buildHtml(),
-        baseUrl: 'https://www.astroziva.com',
-        channelName: 'RazorpayBridge',
-        backgroundColor: Colors.white,
-        onExternalNavigation: _handleExternal,
-        onMessage: (decoded) {
-          if (mounted) Navigator.of(context).pop(decoded);
-        },
-      ),
+      body: kIsWeb
+          ? HtmlBridgeView(
+              html: _buildHtml(),
+              baseUrl: 'https://www.astroziva.com',
+              channelName: 'RazorpayBridge',
+              backgroundColor: Colors.white,
+              onExternalNavigation: _handleExternal,
+              onMessage: (decoded) => _safePop(decoded),
+            )
+          : Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_nativeError == null) ...[
+                      const CircularProgressIndicator(color: Color(0xFFEA580C)),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Opening Secure Razorpay Checkout...',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        'UPI, GPay, PhonePe, Paytm, Cards & NetBanking supported.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
+                      ),
+                    ] else ...[
+                      const Icon(Icons.error_outline_rounded, size: 42, color: Color(0xFFDC2626)),
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Unable to open Razorpay',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Color(0xFF0F172A)),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _nativeError!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    ElevatedButton(
+                      onPressed: _openNativeCheckout,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFEA580C),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                      ),
+                      child: const Text('Retry Payment', style: TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 }
