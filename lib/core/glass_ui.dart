@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'notification_service.dart';
 
 Future<void> launchTrustedUrl(BuildContext context, String rawUrl) async {
   final uri = Uri.tryParse(rawUrl);
@@ -79,7 +80,10 @@ PreferredSizeWidget buildAzHeader({
         ],
       ],
     ),
-    actions: actions,
+    actions: [
+      if (!showBack) const _NotificationBellButton(),
+      if (actions != null) ...actions,
+    ],
     bottom: hasSwitcher
         ? PreferredSize(
             preferredSize: const Size.fromHeight(46),
@@ -112,6 +116,46 @@ PreferredSizeWidget buildAzHeader({
           )
         : null,
   );
+}
+
+class _NotificationBellButton extends StatelessWidget {
+  const _NotificationBellButton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: NotificationService.unreadCount,
+      builder: (_, count, __) {
+        return IconButton(
+          tooltip: 'Notifications',
+          onPressed: () => NotificationService.openNotificationsSheet(context),
+          icon: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 23),
+              if (count > 0)
+                Positioned(
+                  right: -3,
+                  top: -3,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: Colors.white, width: 1.2),
+                    ),
+                    child: Text(
+                      count > 9 ? '9+' : '$count',
+                      style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _WorldSegment extends StatelessWidget {

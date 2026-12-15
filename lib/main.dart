@@ -4,6 +4,7 @@ import 'core/app_data.dart';
 import 'core/app_updater.dart';
 import 'core/auth_service.dart';
 import 'core/glass_ui.dart';
+import 'core/notification_service.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/portal_choice_screen.dart';
 import 'features/astrologers/astrologers_screen.dart';
@@ -113,6 +114,7 @@ class _MainShellState extends State<MainShell> {
     super.initState();
     if (SyncRepository.testLoader == null) {
       AuthService.init();
+      NotificationService.startMonitoring();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) AppUpdater.checkForUpdate(context);
       });

@@ -163,6 +163,11 @@ class AppUpdater {
                   ),
                   const SizedBox(height: 8),
                   Text(notes, style: const TextStyle(fontSize: 13, color: AzColors.textSecondary, height: 1.45)),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Tip: If Android says "package conflicts", uninstall the old preview APK once and install again — future updates will install smoothly.',
+                    style: TextStyle(fontSize: 11, color: AzColors.textMuted, height: 1.35),
+                  ),
                   if (downloading || status.isNotEmpty) ...[
                     const SizedBox(height: 14),
                     if (downloading)
