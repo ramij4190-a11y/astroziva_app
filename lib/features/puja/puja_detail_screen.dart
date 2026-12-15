@@ -266,7 +266,7 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
                                 _guaranteeChip(Icons.videocam_rounded, 'WhatsApp Video', const Color(0xFF0284C7)),
                                 _guaranteeChip(
                                   prasadAvail ? Icons.inventory_2_rounded : Icons.workspace_premium_rounded,
-                                  prasadAvail ? 'Prasad Delivery' : 'Digital Certificate',
+                                  prasadAvail ? 'Prasad Box (Addon)' : 'Digital Certificate',
                                   AzColors.emerald,
                                 ),
                               ],
@@ -397,7 +397,14 @@ class _PujaDetailScreenState extends State<PujaDetailScreen> {
 
                       // 4. Divine Benefits (Parsed cleanly — NO raw JSON)
                       if (benefitsList.isNotEmpty) ...[
-                        const SectionHeader(title: 'Divine Blessings & Benefits', subtitle: 'Why devotees perform this sacred Seva'),
+                        SectionHeader(
+                          title: () {
+                            final raw = (p['deity'] ?? '').toString().trim();
+                            final short = raw.split(RegExp(r'[,(|–—]')).first.trim();
+                            return 'Seek the Divine Blessings of ${short.isNotEmpty ? short : 'the Divine'}';
+                          }(),
+                          subtitle: 'Why devotees perform this sacred Seva',
+                        ),
                         ...benefitsList.map((b) => Padding(
                               padding: const EdgeInsets.only(bottom: 10),
                               child: GlassCard(
