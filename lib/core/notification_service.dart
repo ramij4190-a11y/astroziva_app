@@ -40,7 +40,7 @@ class NotificationService {
 
     await checkNow(notifyNew: true);
     _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 45), (_) {
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) {
       checkNow(notifyNew: true);
     });
   }
@@ -68,15 +68,13 @@ class NotificationService {
       }
 
       final newestId = (list.first['id'] as num?)?.toInt() ?? 0;
+      final List<Map<String, dynamic>> unseen;
       if (_lastSeenId == 0) {
-        // First launch: mark existing notifications as baseline without spamming old alerts
-        _lastSeenId = newestId;
-        await _saveLastSeen(newestId);
-        unreadCount.value = 0;
-        return;
+        // First launch: notify the single latest alert so the user doesn't miss recent sends
+        unseen = [list.first];
+      } else {
+        unseen = list.where((n) => ((n['id'] as num?)?.toInt() ?? 0) > _lastSeenId).toList();
       }
-
-      final unseen = list.where((n) => ((n['id'] as num?)?.toInt() ?? 0) > _lastSeenId).toList();
       unreadCount.value = unseen.length;
 
       if (notifyNew && unseen.isNotEmpty && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {

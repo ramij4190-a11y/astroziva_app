@@ -104,7 +104,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   AppWorld? _world;
   int _index = 0;
   String _pujaFilter = 'All';
@@ -112,12 +112,26 @@ class _MainShellState extends State<MainShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (SyncRepository.testLoader == null) {
       AuthService.init();
       NotificationService.startMonitoring();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) AppUpdater.checkForUpdate(context);
       });
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && SyncRepository.testLoader == null) {
+      NotificationService.checkNow(notifyNew: true);
     }
   }
 

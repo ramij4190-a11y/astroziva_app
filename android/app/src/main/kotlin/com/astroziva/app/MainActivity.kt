@@ -1,10 +1,6 @@
 package com.astroziva.app
 
 import android.Manifest
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,10 +18,10 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     private val channelName = "com.astroziva.app/updater"
     private val notifChannelName = "com.astroziva.app/notifications"
-    private val androidChannelId = "astroziva_alerts"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        NotificationPollJobService.schedule(this)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, notifChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -51,7 +47,11 @@ class MainActivity : FlutterActivity() {
                         val id = call.argument<Int>("id") ?: (System.currentTimeMillis() % 100000).toInt()
                         val title = call.argument<String>("title") ?: "AstroZiva"
                         val body = call.argument<String>("body") ?: ""
-                        showNativeNotification(id, title, body)
+                        NotificationPollJobService.showSystemNotification(this, id, title, body)
+                        getSharedPreferences("az_notif_prefs", Context.MODE_PRIVATE)
+                            .edit()
+                            .putInt("last_notif_id", id)
+                            .apply()
                         result.success(true)
                     }
                     else -> result.notImplemented()
@@ -111,48 +111,5 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-    }
-
-    private fun showNativeNotification(id: Int, title: String, body: String) {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                androidChannelId,
-                "AstroZiva Updates & Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Puja updates, astrology alerts, and special offers"
-                enableVibration(true)
-            }
-            manager.createNotificationChannel(channel)
-        }
-
-        val tapIntent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-        }
-        val pendingFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        } else {
-            PendingIntent.FLAG_UPDATE_CURRENT
-        }
-        val pendingIntent = PendingIntent.getActivity(this, id, tapIntent, pendingFlags)
-
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, androidChannelId)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }
-
-        val notification = builder
-            .setSmallIcon(applicationInfo.icon)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(Notification.BigTextStyle().bigText(body))
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        manager.notify(id, notification)
     }
 }
