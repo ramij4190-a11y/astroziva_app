@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../../core/auth_service.dart';
 import '../../core/glass_ui.dart';
 import '../astrologer_portal/astrologer_login_screen.dart';
+import '../auth/login_screen.dart';
 
 class PortalChoiceScreen extends StatefulWidget {
   final ValueChanged<AppWorld> onSelectWorld;
@@ -178,21 +180,64 @@ class _PortalChoiceScreenState extends State<PortalChoiceScreen> with TickerProv
                       _stagger(
                         0.66,
                         1.0,
-                        Center(
-                          child: TextButton(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const AstrologerLoginScreen()),
-                            ),
-                            style: TextButton.styleFrom(
-                              backgroundColor: Colors.white.withValues(alpha: 0.10),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                            ),
-                            child: const Text(
-                              'Astrologer Partner Login  ›',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
-                            ),
-                          ),
+                        ValueListenableBuilder<AzUser?>(
+                          valueListenable: AuthService.currentUser,
+                          builder: (context, user, _) {
+                            return Column(
+                              children: [
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton.icon(
+                                    onPressed: () {
+                                      if (user == null) {
+                                        ensureLoggedIn(context);
+                                      } else {
+                                        Navigator.of(context).push(
+                                          MaterialPageRoute(builder: (_) => const LoginScreen()),
+                                        );
+                                      }
+                                    },
+                                    icon: Icon(
+                                      user == null ? Icons.phone_android_rounded : Icons.verified_user_rounded,
+                                      size: 20,
+                                    ),
+                                    label: Text(
+                                      user == null
+                                          ? 'Login with Phone Number'
+                                          : 'Hi ${user.name.isNotEmpty ? user.name : user.phone} • Account',
+                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                    ),
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: user == null
+                                          ? AzColors.saffron
+                                          : Colors.white.withValues(alpha: 0.16),
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                Center(
+                                  child: TextButton(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute(builder: (_) => const AstrologerLoginScreen()),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      backgroundColor: Colors.white.withValues(alpha: 0.10),
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                                    ),
+                                    child: const Text(
+                                      'Astrologer Partner Login  ›',
+                                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ],

@@ -6,13 +6,364 @@ import '../../core/glass_ui.dart';
 import 'firebase_otp_screen.dart';
 import '../astrologer_portal/astrologer_login_screen.dart';
 
-/// Ensures a logged-in user exists; opens in-app LoginScreen if needed.
+/// Ensures a logged-in user exists; opens a simple phone-first bottom sheet if needed.
 Future<bool> ensureLoggedIn(BuildContext context) async {
   if (AuthService.currentUser.value != null) return true;
-  final ok = await Navigator.of(context).push<bool>(
-    MaterialPageRoute(builder: (_) => const LoginScreen(popOnSuccess: true)),
+  final ok = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (_) => const _QuickPhoneLoginSheet(),
   );
   return ok == true || AuthService.currentUser.value != null;
+}
+
+/// Friendly inline banner shown on home screens when the user is not logged in yet.
+class QuickLoginBanner extends StatelessWidget {
+  const QuickLoginBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<AzUser?>(
+      valueListenable: AuthService.currentUser,
+      builder: (context, user, _) {
+        if (user != null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: GlassCard(
+            borderRadius: 18,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            onTap: () => ensureLoggedIn(context),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AzColors.peachWash,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.phone_android_rounded, color: AzColors.saffronDeep, size: 22),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Login with Phone Number',
+                        style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'Quick OTP sign in for easy booking',
+                        style: TextStyle(fontSize: 12, color: AzColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(colors: [AzColors.saffronDeep, AzColors.saffron]),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'Login',
+                    style: TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _QuickPhoneLoginSheet extends StatelessWidget {
+  const _QuickPhoneLoginSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AzColors.borderLight,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: AzColors.peachWash,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.phone_android_rounded, color: AzColors.saffronDeep, size: 22),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Quick Phone Login',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
+                      ),
+                      Text(
+                        'Enter your mobile number to continue',
+                        style: TextStyle(fontSize: 12.5, color: AzColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close_rounded, color: AzColors.textMuted),
+                  onPressed: () => Navigator.of(context).pop(false),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _PhoneLoginForm(
+              autofocusPhone: true,
+              onSuccess: (user) => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PhoneLoginForm extends StatefulWidget {
+  final bool autofocusPhone;
+  final ValueChanged<AzUser> onSuccess;
+
+  const _PhoneLoginForm({
+    this.autofocusPhone = false,
+    required this.onSuccess,
+  });
+
+  @override
+  State<_PhoneLoginForm> createState() => _PhoneLoginFormState();
+}
+
+class _PhoneLoginFormState extends State<_PhoneLoginForm> {
+  final _phoneCtrl = TextEditingController();
+  final _pinCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
+
+  bool _usePinMode = false;
+  bool _phoneChecked = false;
+  bool _isExistingWithPin = false;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _phoneCtrl.dispose();
+    _pinCtrl.dispose();
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendSmsOtpAndLogin() async {
+    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length != 10) {
+      setState(() => _error = 'Please enter your 10-digit mobile number.');
+      return;
+    }
+    setState(() => _error = null);
+    final otpRes = await Navigator.of(context).push<Map<String, dynamic>?>(
+      MaterialPageRoute(builder: (_) => FirebaseOtpScreen(phone: digits)),
+    );
+    if (otpRes == null || otpRes['status'] != 'success' || !mounted) return;
+
+    setState(() { _loading = true; _error = null; });
+    try {
+      final user = await AuthService.authWithFirebaseOtp(
+        firebaseIdToken: (otpRes['firebase_id_token'] ?? '').toString(),
+        phone: digits,
+        name: _nameCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _loading = false);
+      widget.onSuccess(user);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = ApiClient.formatError(e);
+      });
+    }
+  }
+
+  Future<void> _continueWithPhone() async {
+    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.length != 10) {
+      setState(() => _error = 'Please enter your 10-digit mobile number.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final res = await AuthService.checkPhone(digits);
+      if (!mounted) return;
+      setState(() {
+        _phoneChecked = true;
+        _isExistingWithPin = res['has_pin'] == true;
+        if (res['name'] != null && res['name'].toString().isNotEmpty) {
+          _nameCtrl.text = res['name'].toString();
+        }
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phoneChecked = true;
+        _isExistingWithPin = false;
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _submitPinAuth() async {
+    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
+    final pin = _pinCtrl.text.trim();
+    if (digits.length != 10) {
+      setState(() => _error = 'Please enter your 10-digit mobile number.');
+      return;
+    }
+    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
+      setState(() => _error = 'Please enter a 4-digit PIN.');
+      return;
+    }
+    setState(() { _loading = true; _error = null; });
+    try {
+      final user = await AuthService.authMobile(
+        phone: digits,
+        pin: pin,
+        name: _nameCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      setState(() => _loading = false);
+      widget.onSuccess(user);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _phoneCtrl,
+          autofocus: widget.autofocusPhone,
+          enabled: !_usePinMode || !_phoneChecked,
+          keyboardType: TextInputType.phone,
+          maxLength: 10,
+          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: 1.0),
+          decoration: azInputDecoration(
+            'Mobile Number',
+            prefixText: '+91 ',
+            hint: '10-digit phone number',
+            icon: Icons.call_rounded,
+          ),
+        ),
+        if (_usePinMode && _phoneChecked) ...[
+          if (!_isExistingWithPin) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _nameCtrl,
+              decoration: azInputDecoration('Your Name', hint: 'Enter your name', icon: Icons.person_outline_rounded),
+            ),
+          ],
+          const SizedBox(height: 10),
+          TextField(
+            controller: _pinCtrl,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            maxLength: 6,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 4),
+            decoration: azInputDecoration(
+              _isExistingWithPin ? 'Enter 4-Digit PIN' : 'Set 4-Digit PIN',
+              hint: '4 digits (e.g. 1234)',
+              icon: Icons.lock_outline_rounded,
+            ),
+          ),
+        ],
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.red.shade200),
+            ),
+            child: Text(
+              _error!,
+              style: const TextStyle(color: Colors.redAccent, fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        SaffronGlowButton(
+          icon: !_usePinMode
+              ? Icons.sms_outlined
+              : (_phoneChecked ? Icons.check_circle_outline_rounded : Icons.arrow_forward_rounded),
+          label: _loading
+              ? 'Please wait...'
+              : (!_usePinMode
+                  ? 'Send OTP & Continue  →'
+                  : (!_phoneChecked ? 'Continue  →' : (_isExistingWithPin ? 'Login Now' : 'Create & Login'))),
+          onTap: _loading
+              ? () {}
+              : (!_usePinMode ? _sendSmsOtpAndLogin : (_phoneChecked ? _submitPinAuth : _continueWithPhone)),
+          padding: const EdgeInsets.symmetric(vertical: 15),
+        ),
+        const SizedBox(height: 6),
+        Center(
+          child: TextButton(
+            onPressed: () => setState(() {
+              _usePinMode = !_usePinMode;
+              _phoneChecked = false;
+              _pinCtrl.clear();
+              _error = null;
+            }),
+            child: Text(
+              _usePinMode ? 'Use Phone OTP Instead (Easiest)' : 'Or Login with 4-Digit PIN',
+              style: const TextStyle(color: AzColors.textSecondary, fontWeight: FontWeight.w700, fontSize: 13),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class LoginScreen extends StatefulWidget {
@@ -24,58 +375,13 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _phoneCtrl = TextEditingController();
-  final _pinCtrl = TextEditingController();
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _dobCtrl = TextEditingController();
   final _tobCtrl = TextEditingController();
   final _pobCtrl = TextEditingController();
 
-  bool _usePinMode = false;
-  bool _phoneChecked = false;
-  bool _isExistingWithPin = false;
   bool _loading = false;
-  String? _error;
-
-  Future<void> _sendSmsOtpAndLogin() async {
-    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.length != 10) {
-      setState(() => _error = 'Please enter a valid 10-digit mobile number.');
-      return;
-    }
-    setState(() { _error = null; });
-    final otpRes = await Navigator.of(context).push<Map<String, dynamic>?>(
-      MaterialPageRoute(builder: (_) => FirebaseOtpScreen(phone: digits)),
-    );
-    if (otpRes == null || otpRes['status'] != 'success' || !mounted) return;
-
-    setState(() => _loading = true);
-    try {
-      final user = await AuthService.authWithFirebaseOtp(
-        firebaseIdToken: (otpRes['firebase_id_token'] ?? '').toString(),
-        phone: digits,
-        name: _nameCtrl.text.trim(),
-        email: _emailCtrl.text.trim(),
-      );
-      if (!mounted) return;
-      _syncControllers(user);
-      setState(() => _loading = false);
-      if (widget.popOnSuccess) {
-        Navigator.of(context).pop(true);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('OTP verified! Welcome, ${user.name}.')),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = ApiClient.formatError(e);
-      });
-    }
-  }
 
   @override
   void initState() {
@@ -94,80 +400,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _phoneCtrl.dispose();
-    _pinCtrl.dispose();
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _dobCtrl.dispose();
     _tobCtrl.dispose();
     _pobCtrl.dispose();
     super.dispose();
-  }
-
-  Future<void> _continueWithPhone() async {
-    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.length != 10) {
-      setState(() => _error = 'Please enter a valid 10-digit mobile number.');
-      return;
-    }
-    setState(() { _loading = true; _error = null; });
-    try {
-      final res = await AuthService.checkPhone(digits);
-      if (!mounted) return;
-      setState(() {
-        _phoneChecked = true;
-        _isExistingWithPin = res['has_pin'] == true;
-        if ((res['name'] ?? '').toString().isNotEmpty && _nameCtrl.text.isEmpty) {
-          _nameCtrl.text = res['name'].toString();
-        }
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _phoneChecked = true;
-        _isExistingWithPin = false;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _submitAuth() async {
-    final digits = _phoneCtrl.text.replaceAll(RegExp(r'\D'), '');
-    final pin = _pinCtrl.text.trim();
-    if (digits.length != 10) {
-      setState(() => _error = 'Enter a valid 10-digit mobile number.');
-      return;
-    }
-    if (!RegExp(r'^\d{4,6}$').hasMatch(pin)) {
-      setState(() => _error = 'Enter a 4 to 6 digit numeric PIN.');
-      return;
-    }
-    setState(() { _loading = true; _error = null; });
-    try {
-      final user = await AuthService.authMobile(
-        phone: digits,
-        pin: pin,
-        name: _nameCtrl.text.trim(),
-        email: _emailCtrl.text.trim(),
-      );
-      if (!mounted) return;
-      _syncControllers(user);
-      setState(() => _loading = false);
-      if (widget.popOnSuccess) {
-        Navigator.of(context).pop(true);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Welcome, ${user.name}!')),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _loading = false;
-        _error = e.toString().replaceFirst('Exception: ', '');
-      });
-    }
   }
 
   Future<void> _saveProfile() async {
@@ -193,12 +431,6 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _logout() async {
     await AuthService.logout();
     if (!mounted) return;
-    setState(() {
-      _phoneChecked = false;
-      _isExistingWithPin = false;
-      _pinCtrl.clear();
-      _error = null;
-    });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Signed out & local data cleared.')),
     );
@@ -309,103 +541,27 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
           Center(child: Image.asset('assets/images/logobanner.png', height: 30, fit: BoxFit.contain)),
           const SizedBox(height: 16),
-          Text(
-            !_usePinMode
-                ? 'Sign In with Mobile OTP'
-                : (!_phoneChecked
-                    ? 'Sign In with PIN'
-                    : (_isExistingWithPin ? 'Welcome Back' : 'Complete Account Setup')),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
+          const Text(
+            'Easy Phone Login',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
           ),
           const SizedBox(height: 4),
-          Text(
-            !_usePinMode
-                ? 'Receive a 6-digit SMS OTP on your mobile number to book & pay securely.'
-                : (!_phoneChecked
-                    ? 'Login with your mobile number & 4-digit security PIN.'
-                    : (_isExistingWithPin
-                        ? 'Enter your 4-digit security PIN to sign in.'
-                        : 'Set a 4-digit security PIN for instant future logins.')),
-            style: const TextStyle(fontSize: 12, color: AzColors.textSecondary, height: 1.4),
+          const Text(
+            'Enter your 10-digit mobile number to get an OTP and start booking in seconds.',
+            style: TextStyle(fontSize: 13, color: AzColors.textSecondary, height: 1.4),
           ),
           const SizedBox(height: 14),
-          TextField(
-            controller: _phoneCtrl,
-            enabled: !_usePinMode || !_phoneChecked,
-            keyboardType: TextInputType.phone,
-            maxLength: 10,
-            decoration: azInputDecoration(
-              'Mobile Number',
-              prefixText: '+91 ',
-              hint: '10-digit mobile number',
-              icon: Icons.phone_android_rounded,
-            ),
-          ),
-          if (!_usePinMode) ...[
-            const SizedBox(height: 8),
-            TextField(
-              controller: _nameCtrl,
-              decoration: azInputDecoration('Full Name (Optional)', hint: 'Your name', icon: Icons.person_outline_rounded),
-            ),
-          ],
-          if (_usePinMode && _phoneChecked) ...[
-            if (!_isExistingWithPin) ...[
-              const SizedBox(height: 8),
-              TextField(
-                controller: _nameCtrl,
-                decoration: azInputDecoration('Full Name', hint: 'Your name', icon: Icons.person_outline_rounded),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: _emailCtrl,
-                keyboardType: TextInputType.emailAddress,
-                decoration: azInputDecoration('Email (Optional)', hint: 'For booking receipts', icon: Icons.email_outlined),
-              ),
-            ],
-            const SizedBox(height: 10),
-            TextField(
-              controller: _pinCtrl,
-              keyboardType: TextInputType.number,
-              obscureText: true,
-              maxLength: 6,
-              decoration: azInputDecoration(
-                _isExistingWithPin ? '4-Digit PIN' : 'Create 4-Digit PIN',
-                hint: 'Enter 4-6 digits',
-                icon: Icons.lock_outline_rounded,
-              ),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(_error!, style: const TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w600)),
-          ],
-          const SizedBox(height: 14),
-          SaffronGlowButton(
-            icon: !_usePinMode
-                ? Icons.sms_outlined
-                : (_phoneChecked ? Icons.verified_user_rounded : Icons.arrow_forward_rounded),
-            label: _loading
-                ? 'Please wait...'
-                : (!_usePinMode
-                    ? 'Send SMS OTP  →'
-                    : (!_phoneChecked ? 'Continue  →' : (_isExistingWithPin ? 'Sign In Now' : 'Create Account & Login'))),
-            onTap: _loading
-                ? () {}
-                : (!_usePinMode ? _sendSmsOtpAndLogin : (_phoneChecked ? _submitAuth : _continueWithPhone)),
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          const SizedBox(height: 8),
-          TextButton(
-            onPressed: () => setState(() {
-              _usePinMode = !_usePinMode;
-              _phoneChecked = false;
-              _pinCtrl.clear();
-              _error = null;
-            }),
-            child: Text(
-              _usePinMode ? 'Use SMS OTP Instead' : 'Or Login with 4-Digit PIN',
-              style: const TextStyle(color: AzColors.textSecondary, fontWeight: FontWeight.w700),
-            ),
+          _PhoneLoginForm(
+            onSuccess: (user) {
+              _syncControllers(user);
+              if (widget.popOnSuccess) {
+                Navigator.of(context).pop(true);
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Welcome, ${user.name}!')),
+                );
+              }
+            },
           ),
         ],
       ),

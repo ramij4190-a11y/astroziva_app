@@ -329,7 +329,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.account_circle_outlined, color: Colors.white),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen())),
+            onPressed: () {
+              if (AuthService.currentUser.value == null) {
+                ensureLoggedIn(context);
+              } else {
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+              }
+            },
           ),
         ],
       ),
@@ -347,6 +353,7 @@ class _HomeScreenState extends State<HomeScreen> {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
               children: [
+                const QuickLoginBanner(),
                 // 1. Clean Editorial Search Pill
                 GlassCard(
                   borderRadius: 16,

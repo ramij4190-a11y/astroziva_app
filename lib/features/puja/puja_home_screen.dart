@@ -97,7 +97,13 @@ class _PujaHomeScreenState extends State<PujaHomeScreen> {
           ),
           IconButton(
             icon: const Icon(Icons.account_circle_outlined, color: Colors.white),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen())),
+            onPressed: () {
+              if (AuthService.currentUser.value == null) {
+                ensureLoggedIn(context);
+              } else {
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginScreen()));
+              }
+            },
           ),
         ],
       ),
@@ -115,6 +121,7 @@ class _PujaHomeScreenState extends State<PujaHomeScreen> {
               physics: const BouncingScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
               children: [
+                const QuickLoginBanner(),
                 // 1. Glassmorphism Search Pill
                 GlassCard(
                   borderRadius: 16,
