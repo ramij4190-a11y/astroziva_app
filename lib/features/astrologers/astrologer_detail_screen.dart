@@ -6,8 +6,14 @@ import 'book_consultation_sheet.dart';
 class AstrologerDetailScreen extends StatefulWidget {
   final int astrologerId;
   final Map<String, dynamic>? initialSummary;
+  final bool scrollToReviews;
 
-  const AstrologerDetailScreen({super.key, required this.astrologerId, this.initialSummary});
+  const AstrologerDetailScreen({
+    super.key,
+    required this.astrologerId,
+    this.initialSummary,
+    this.scrollToReviews = false,
+  });
 
   @override
   State<AstrologerDetailScreen> createState() => _AstrologerDetailScreenState();
@@ -15,6 +21,8 @@ class AstrologerDetailScreen extends StatefulWidget {
 
 class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
   late Future<Map<String, dynamic>> _future;
+  final ScrollController _scrollController = ScrollController();
+  final GlobalKey _reviewsKey = GlobalKey();
   String _selectedDay = 'Today';
   String? _selectedSlot;
   bool _initializedSlot = false;
@@ -24,6 +32,30 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
   void initState() {
     super.initState();
     _future = SyncRepository.fetchAstrologerDetail(widget.astrologerId);
+    if (widget.scrollToReviews) {
+      _future.whenComplete(() {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _scrollToReviews();
+        });
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToReviews() {
+    final ctx = _reviewsKey.currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(
+      ctx,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      alignment: 0.04,
+    );
   }
 
   @override
@@ -60,10 +92,13 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
           return Column(
             children: [
               Expanded(
-                child: ListView(
+                child: SingleChildScrollView(
+                  controller: _scrollController,
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.all(14),
-                  children: [
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                     // 1. Profile Hero Card
                     GlassCard(
                       borderRadius: 22,
@@ -113,8 +148,8 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _Metric(label: 'Rating', value: '★ ${a['rating'] ?? 4.9}'),
-                              _Metric(label: 'Reviews', value: '${a['reviews_count'] ?? reviews.length}'),
+                              _Metric(label: 'Rating', value: '★ ${a['rating'] ?? 4.9}', onTap: _scrollToReviews),
+                              _Metric(label: 'Reviews ›', value: '${a['reviews_count'] ?? reviews.length}', onTap: _scrollToReviews),
                               _Metric(label: 'Experience', value: formatExp(a['experience'])),
                               _Metric(label: 'Fee', value: '₹$rate/m'),
                             ],
@@ -285,7 +320,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                     const SizedBox(height: 14),
 
                     // 4. Verified Devotee Reviews
-                    SectionHeader(title: 'Verified Devotee Reviews (${reviews.length})'),
+                    SectionHeader(key: _reviewsKey, title: 'Verified Devotee Reviews (${reviews.length})'),
                     if (snap.connectionState == ConnectionState.waiting)
                       const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()))
                     else if (reviews.isEmpty)
@@ -330,7 +365,8 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                       'Astrology consultations provide traditional spiritual insight only and do not substitute professional medical, legal, or financial advice.',
                       style: TextStyle(fontSize: 11, height: 1.4, color: AzColors.textMuted),
                     ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
 
@@ -476,15 +512,39 @@ class _ExpandableBio extends StatelessWidget {
 class _Metric extends StatelessWidget {
   final String label;
   final String value;
-  const _Metric({required this.label, required this.value});
+  final VoidCallback? onTap;
+
+  const _Metric({required this.label, required this.value, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary)),
-        Text(label, style: const TextStyle(fontSize: 11, color: AzColors.textMuted)),
-      ],
+    final content = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary),
+          ),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: onTap != null ? FontWeight.w700 : FontWeight.w500,
+              color: onTap != null ? AzColors.saffron : AzColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return content;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: content,
+      ),
     );
   }
 }

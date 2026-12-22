@@ -152,7 +152,35 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                   const SizedBox(height: 3),
                                   Text((a['designation'] ?? a['specialty'] ?? '').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AzColors.textSecondary)),
                                   const SizedBox(height: 4),
-                                  Text('★ ${a['rating']} (${a['reviews_count']}) • ${formatExp(a['experience'])} • ₹${a['price_per_min']}/min', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.saffron)),
+                                  Wrap(
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    spacing: 4,
+                                    children: [
+                                      GestureDetector(
+                                        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                                          builder: (_) => AstrologerDetailScreen(
+                                            astrologerId: (a['id'] as int?) ?? 0,
+                                            initialSummary: a,
+                                            scrollToReviews: true,
+                                          ),
+                                        )),
+                                        child: Text(
+                                          '★ ${a['rating']} (${a['reviews_count']})',
+                                          style: const TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: AzColors.saffron,
+                                            decoration: TextDecoration.underline,
+                                            decorationColor: AzColors.saffron,
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        '• ${formatExp(a['experience'])} • ₹${a['price_per_min']}/min',
+                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.saffron),
+                                      ),
+                                    ],
+                                  ),
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [
