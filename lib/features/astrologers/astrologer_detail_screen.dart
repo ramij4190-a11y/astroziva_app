@@ -17,6 +17,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
   late Future<Map<String, dynamic>> _future;
   String _selectedDay = 'Today';
   String? _selectedSlot;
+  bool _bioExpanded = false;
 
   @override
   void initState() {
@@ -118,8 +119,14 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                           Text('Specialty: ${a['specialty'] ?? 'Vedic Astrology'}', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.saffron)),
                           const SizedBox(height: 3),
                           Text('Languages: ${a['languages'] ?? 'Hindi, English'}', style: const TextStyle(fontSize: 12.5, color: AzColors.textSecondary)),
-                          const SizedBox(height: 8),
-                          Text((a['bio'] ?? '').toString(), style: const TextStyle(fontSize: 13, height: 1.55, color: AzColors.textSecondary)),
+                          if ((a['bio'] ?? '').toString().trim().isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            _ExpandableBio(
+                              bio: (a['bio'] ?? '').toString().trim(),
+                              expanded: _bioExpanded,
+                              onToggle: () => setState(() => _bioExpanded = !_bioExpanded),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -349,6 +356,80 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _ExpandableBio extends StatelessWidget {
+  final String bio;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  const _ExpandableBio({
+    required this.bio,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const bioStyle = TextStyle(fontSize: 13, height: 1.55, color: AzColors.textSecondary);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final tp = TextPainter(
+          text: TextSpan(text: bio, style: bioStyle),
+          maxLines: 3,
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout(maxWidth: constraints.maxWidth);
+        final hasOverflow = tp.didExceedMaxLines;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topLeft,
+              child: Text(
+                bio,
+                maxLines: expanded ? null : 3,
+                overflow: expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                style: bioStyle,
+              ),
+            ),
+            if (hasOverflow) ...[
+              const SizedBox(height: 6),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onToggle,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        expanded ? 'Read less' : 'Read more',
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: AzColors.saffron,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                        size: 17,
+                        color: AzColors.saffron,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
