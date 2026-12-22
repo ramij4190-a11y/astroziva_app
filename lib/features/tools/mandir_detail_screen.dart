@@ -60,11 +60,19 @@ class _MandirDetailScreenState extends State<MandirDetailScreen> {
                       decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)),
                       child: Text('📍 ${(m['location'] ?? 'India').toString()}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.saffron)),
                     ),
-                    const SizedBox(height: 14),
-                    if (snap.connectionState == ConnectionState.waiting && content.isEmpty)
-                      const Center(child: CircularProgressIndicator())
+                    const Divider(height: 24, color: AzColors.borderLight),
+                    if (snap.connectionState == ConnectionState.waiting && content.trim().isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 20),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
                     else
-                      Text(content.isEmpty ? 'Discover the sacred history, darshan timings, and spiritual heritage of this temple.' : content, style: const TextStyle(fontSize: 13.5, height: 1.65, color: AzColors.textSecondary)),
+                      ArticleBody(
+                        rawContent: content.trim().isEmpty
+                            ? 'Discover the sacred history, darshan timings, and spiritual heritage of this temple.'
+                            : content,
+                        title: (m['title'] ?? '').toString(),
+                      ),
                   ],
                 ),
               ),

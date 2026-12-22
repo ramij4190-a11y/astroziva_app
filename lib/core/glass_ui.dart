@@ -423,3 +423,94 @@ class SectionHeader extends StatelessWidget {
 
   VoidCallback? onTapOrNull(VoidCallback? fn) => fn;
 }
+
+/// Renders long-form article text (blogs, mandirs) with normalized whitespace,
+/// eliminating extra blank-line gaps and styling short standalone subheadings.
+class ArticleBody extends StatelessWidget {
+  final String rawContent;
+  final String? title;
+
+  const ArticleBody({super.key, required this.rawContent, this.title});
+
+  static List<String> parseParagraphs(String raw, {String? title}) {
+    final cleaned = raw
+        .replaceAll('\u00A0', ' ')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll('&rsquo;', '’')
+        .replaceAll('&lsquo;', '‘')
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</(?:p|div|li|h[1-6]|blockquote)>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</?(?:p|div|span|strong|b|em|i|u|h[1-6]|ul|ol|li|blockquote)\b[^>]*>', caseSensitive: false), '')
+        .replaceAll('\r\n', '\n')
+        .replaceAll('\r', '\n');
+
+    final lines = cleaned
+        .split('\n')
+        .map((line) => line.replaceAll(RegExp(r'[ \t]{2,}'), ' ').trim())
+        .where((line) => line.isNotEmpty)
+        .toList();
+
+    if (lines.isNotEmpty && title != null && title.trim().isNotEmpty) {
+      if (lines.first.toLowerCase() == title.trim().toLowerCase()) {
+        lines.removeAt(0);
+      }
+    }
+    return lines;
+  }
+
+  static int estimateReadMinutes(String raw) {
+    final words = parseParagraphs(raw).join(' ').split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+    if (words == 0) return 1;
+    return (words / 180).ceil().clamp(1, 30);
+  }
+
+  static bool _isSubheading(String text) {
+    if (text.length < 4 || text.length > 75) return false;
+    final words = text.split(' ').where((w) => w.isNotEmpty).length;
+    if (words < 2 || words > 11) return false;
+    const trailingPunctuation = ['.', '!', '?', ',', ';', ':', '"', '”', "'", '’', ')', '—', '-'];
+    return !trailingPunctuation.any(text.endsWith);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final paragraphs = parseParagraphs(rawContent, title: title);
+    if (paragraphs.isEmpty) return const SizedBox.shrink();
+
+    return SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: List.generate(paragraphs.length, (i) {
+          final p = paragraphs[i];
+          final isLast = i == paragraphs.length - 1;
+          final heading = _isSubheading(p);
+
+          return Padding(
+            padding: EdgeInsets.only(
+              top: heading && i > 0 ? 8 : 0,
+              bottom: isLast ? 0 : (heading ? 6 : 12),
+            ),
+            child: Text(
+              p,
+              style: heading
+                  ? const TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      height: 1.35,
+                      color: AzColors.textPrimary,
+                    )
+                  : const TextStyle(
+                      fontSize: 14.5,
+                      height: 1.62,
+                      color: AzColors.textSecondary,
+                    ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
