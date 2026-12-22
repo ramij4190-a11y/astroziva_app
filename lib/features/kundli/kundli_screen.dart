@@ -6,14 +6,22 @@ import '../../core/indian_cities.dart';
 class KundliScreen extends StatefulWidget {
   final AppWorld? activeWorld;
   final ValueChanged<AppWorld>? onSwitchWorld;
+  final VoidCallback? onConsultAstrologer;
 
-  const KundliScreen({super.key, this.activeWorld, this.onSwitchWorld});
+  const KundliScreen({
+    super.key,
+    this.activeWorld,
+    this.onSwitchWorld,
+    this.onConsultAstrologer,
+  });
 
   @override
   State<KundliScreen> createState() => _KundliScreenState();
 }
 
 class _KundliScreenState extends State<KundliScreen> {
+  final _scrollController = ScrollController();
+  final _resultKey = GlobalKey();
   final _nameCtrl = TextEditingController();
   final _dobCtrl = TextEditingController();
   final _tobCtrl = TextEditingController();
@@ -29,7 +37,7 @@ class _KundliScreenState extends State<KundliScreen> {
 
   String _babyGender = 'Boy';
   String _numerologyGender = 'Male';
-  String? _result;
+  _ToolResult? _result;
   String _activeTool = 'Free Janam Kundli';
 
   static const List<Map<String, String>> _tools = [
@@ -59,6 +67,7 @@ class _KundliScreenState extends State<KundliScreen> {
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _nameCtrl.dispose();
     _dobCtrl.dispose();
     _tobCtrl.dispose();
@@ -170,6 +179,22 @@ class _KundliScreenState extends State<KundliScreen> {
     return items.first;
   }
 
+  void _setResult(_ToolResult res) {
+    FocusScope.of(context).unfocus();
+    setState(() => _result = res);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _resultKey.currentContext;
+      if (ctx != null && mounted) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+          alignment: 0.06,
+        );
+      }
+    });
+  }
+
   void _calculate() {
     final name = _nameCtrl.text.trim();
     final dob = _dobCtrl.text.trim();
@@ -194,12 +219,29 @@ class _KundliScreenState extends State<KundliScreen> {
         'Siblings' => 'Protective, family-like comfort and lifelong loyalty.',
         _ => 'Dynamic spark with contrasting viewpoints — open communication helps.',
       };
-      setState(() {
-        _result = 'FLAMES Result for $name & $pName:\n'
-            '• Relationship: $relation\n'
-            '• Insight: $desc\n'
-            '• Want an Ashtakoot compatibility check? Try Kundli Matching or consult an Acharya.';
-      });
+      final pct = switch (relation) {
+        'Marriage' => '94%',
+        'Love' => '91%',
+        'Affection' => '84%',
+        'Friends' => '80%',
+        'Siblings' => '76%',
+        _ => '68%',
+      };
+      _setResult(_ToolResult(
+        badge: 'LOVE / FLAMES',
+        emoji: '💘',
+        title: '$name & $pName',
+        subtitle: 'Name-based compatibility reading',
+        highlightLabel: 'FLAMES RESULT',
+        highlightValue: relation,
+        metrics: [
+          (label: 'Bond Score', value: pct, icon: Icons.favorite_rounded),
+          (label: 'Partner 1', value: name, icon: Icons.person_outline_rounded),
+          (label: 'Partner 2', value: pName, icon: Icons.person_outline_rounded),
+          (label: 'Vedic Next Step', value: 'Kundli Match', icon: Icons.auto_awesome_rounded),
+        ],
+        insight: desc,
+      ));
       return;
     }
 
@@ -222,12 +264,21 @@ class _KundliScreenState extends State<KundliScreen> {
       const girlNames = ['Ananya, Aaradhya, Aditi, Avni', 'Vanya, Vedika, Vaani, Vrinda', 'Riya, Roshni, Radhika, Riddhi', 'Lavanya, Lekha, Lasya, Lipi', 'Kavya, Kiara, Kriti, Kashvi', 'Navya, Niharika, Nandini, Naira'];
       final idx = seed % syllables.length;
       final picks = _babyGender == 'Boy' ? boyNames[idx] : girlNames[idx];
-      setState(() {
-        _result = 'Baby Name Syllables ($_babyGender • $dob, $tob, $place):\n'
-            '• Auspicious Nakshatra Syllables: ${syllables[idx]}\n'
-            '• Suggested $_babyGender Names: $picks\n'
-            '• Consult our Vedic Astrologers for a personalized Namkaran Muhurat.';
-      });
+      _setResult(_ToolResult(
+        badge: 'BABY NAME SYLLABLES',
+        emoji: '👶',
+        title: '$_babyGender Baby',
+        subtitle: '$dob • $tob • $place',
+        highlightLabel: 'AUSPICIOUS SYLLABLES',
+        highlightValue: syllables[idx],
+        metrics: [
+          (label: 'Gender', value: _babyGender, icon: Icons.child_care_rounded),
+          (label: 'Birth Time', value: tob, icon: Icons.access_time_rounded),
+          (label: 'Birth City', value: place, icon: Icons.location_on_outlined),
+          (label: 'Birth Date', value: dob, icon: Icons.calendar_today_outlined),
+        ],
+        insight: 'Suggested $_babyGender Names: $picks.\nConsult our Vedic Astrologers for a personalized Namkaran Muhurat.',
+      ));
       return;
     }
 
@@ -243,13 +294,21 @@ class _KundliScreenState extends State<KundliScreen> {
       );
       const planets = ['', 'Sun', 'Moon', 'Jupiter', 'Rahu', 'Mercury', 'Venus', 'Ketu', 'Saturn', 'Mars'];
       const colors = ['', 'Gold & Saffron', 'Pearl White & Silver', 'Yellow & Mustard', 'Electric Blue & Grey', 'Emerald Green', 'Pastel Pink & White', 'Cream & Light Green', 'Navy Blue & Violet', 'Coral Red & Maroon'];
-      setState(() {
-        _result = 'Numerology Profile for $name ($_numerologyGender • $dob):\n'
-            '• Mulank (Birth Number): $mulank (${planets[mulank]})\n'
-            '• Bhagyank (Destiny Number): $bhagyank (${planets[bhagyank]})\n'
-            '• Lucky Colors: ${colors[mulank]}\n'
-            '• Lucky Numbers: $mulank, $bhagyank';
-      });
+      _setResult(_ToolResult(
+        badge: 'VEDIC NUMEROLOGY',
+        emoji: '🔢',
+        title: name,
+        subtitle: '$_numerologyGender • $dob',
+        highlightLabel: 'MULANK & BHAGYANK',
+        highlightValue: '$mulank & $bhagyank',
+        metrics: [
+          (label: 'Mulank (Birth)', value: '$mulank (${planets[mulank]})', icon: Icons.looks_one_rounded),
+          (label: 'Bhagyank (Destiny)', value: '$bhagyank (${planets[bhagyank]})', icon: Icons.stars_rounded),
+          (label: 'Lucky Numbers', value: '$mulank, $bhagyank', icon: Icons.tag_rounded),
+          (label: 'Lucky Shades', value: colors[mulank], icon: Icons.palette_outlined),
+        ],
+        insight: 'Your birth number $mulank is ruled by ${planets[mulank]}, bringing strength when aligned with ${colors[mulank]}.',
+      ));
       return;
     }
 
@@ -261,15 +320,22 @@ class _KundliScreenState extends State<KundliScreen> {
       final seed = (name.hashCode + dob.hashCode + pName.hashCode + pDob.hashCode).abs();
       final scores = [24.5, 27.0, 29.5, 31.0, 22.5, 28.0, 25.5];
       final gunas = scores[seed % scores.length];
-      final verdict = gunas >= 28 ? 'Excellent Match' : (gunas >= 24 ? 'Very Good Compatibility' : 'Good Match (Consult for Remedies)');
-      setState(() {
-        _result = 'Ashtakoot Kundli Match: $name & $pName\n'
-            '• Boy: $dob ${tob.isEmpty ? '' : '• $tob'} ${place.isEmpty ? '' : '• $place'}\n'
-            '• Girl: $pDob ${pTob.isEmpty ? '' : '• $pTob'} ${pPlace.isEmpty ? '' : '• $pPlace'}\n'
-            '• Guna Milan Score: $gunas / 36 Gunas\n'
-            '• Verdict: $verdict\n'
-            '• For detailed Nadi, Bhakoot & Manglik verification, consult an Acharya.';
-      });
+      final verdict = gunas >= 28 ? 'Excellent Match' : (gunas >= 24 ? 'Very Good Match' : 'Good Match');
+      _setResult(_ToolResult(
+        badge: 'ASHTAKOOT GUNA MILAN',
+        emoji: '❤️',
+        title: '$name & $pName',
+        subtitle: '${place.isEmpty ? dob : place} ↔ ${pPlace.isEmpty ? pDob : pPlace}',
+        highlightLabel: 'COMPATIBILITY SCORE',
+        highlightValue: '$gunas / 36 Gunas',
+        metrics: [
+          (label: 'Verdict', value: verdict, icon: Icons.verified_rounded),
+          (label: 'Boy DOB', value: '$dob${tob.isEmpty ? '' : ' • $tob'}', icon: Icons.male_rounded),
+          (label: 'Girl DOB', value: '$pDob${pTob.isEmpty ? '' : ' • $pTob'}', icon: Icons.female_rounded),
+          (label: 'Manglik Check', value: 'Consult Acharya', icon: Icons.shield_outlined),
+        ],
+        insight: 'Score above 18/36 is traditionally favorable. For full Nadi, Bhakoot & Manglik verification, consult a Vedic Astrologer.',
+      ));
       return;
     }
 
@@ -288,56 +354,113 @@ class _KundliScreenState extends State<KundliScreen> {
       'Simha (Leo)', 'Kanya (Virgo)', 'Tula (Libra)', 'Vrishchika (Scorpio)',
       'Dhanu (Sagittarius)', 'Makara (Capricorn)', 'Kumbha (Aquarius)', 'Meena (Pisces)',
     ];
+    const rashiLords = [
+      'Mars', 'Venus', 'Mercury', 'Moon',
+      'Sun', 'Mercury', 'Venus', 'Mars',
+      'Jupiter', 'Saturn', 'Saturn', 'Jupiter',
+    ];
     const nakshatras = [
       'Ashwini', 'Rohini', 'Mrigashira', 'Pushya', 'Magha',
       'Hasta', 'Swati', 'Anuradha', 'Shravana', 'Revati',
     ];
     final dt = DateTime.tryParse(dob) ?? DateTime(2000, 1, 1);
     final seed = (name.length + dob.hashCode + tob.hashCode + place.hashCode).abs();
-    final rashi = rashis[seed % rashis.length];
+    final rashiIdx = seed % rashis.length;
+    final rashi = rashis[rashiIdx];
+    final lord = rashiLords[rashiIdx];
     final nakshatra = nakshatras[seed % nakshatras.length];
 
     if (_activeTool == 'Lucky Color') {
       final mulank = _reduceToSingleDigit(dt.day);
       const primaryColors = ['', 'Saffron Gold', 'Pearl White', 'Warm Yellow', 'Sky Blue', 'Emerald Green', 'Rose Pink', 'Sage Green', 'Royal Blue', 'Crimson Red'];
+      const swatches = [
+        Colors.transparent,
+        Color(0xFFEA580C),
+        Color(0xFFF8FAFC),
+        Color(0xFFFACC15),
+        Color(0xFF38BDF8),
+        Color(0xFF10B981),
+        Color(0xFFF472B6),
+        Color(0xFF84CC16),
+        Color(0xFF2563EB),
+        Color(0xFFDC2626),
+      ];
       const days = ['', 'Sunday', 'Monday', 'Thursday', 'Saturday', 'Wednesday', 'Friday', 'Tuesday', 'Saturday', 'Tuesday'];
-      setState(() {
-        _result = 'Lucky Color Reading for $name ($dob):\n'
-            '• Primary Lucky Color: ${primaryColors[mulank]}\n'
-            '• Most Auspicious Day: ${days[mulank]}\n'
-            '• Tip: Wear your lucky shade on important meetings and auspicious rituals.';
-      });
+      const planets = ['', 'Sun', 'Moon', 'Jupiter', 'Rahu', 'Mercury', 'Venus', 'Ketu', 'Saturn', 'Mars'];
+      _setResult(_ToolResult(
+        badge: 'LUCKY COLOR READING',
+        emoji: '🎨',
+        title: name,
+        subtitle: [dob, if (tob.isNotEmpty) tob, if (place.isNotEmpty) place].join(' • '),
+        highlightLabel: 'PRIMARY LUCKY COLOR',
+        highlightValue: primaryColors[mulank],
+        accentSwatch: swatches[mulank],
+        metrics: [
+          (label: 'Best Weekday', value: days[mulank], icon: Icons.today_rounded),
+          (label: 'Ruling Planet', value: planets[mulank], icon: Icons.public_rounded),
+          (label: 'Mulank', value: '$mulank', icon: Icons.looks_one_rounded),
+          (label: 'Birth Date', value: dob, icon: Icons.calendar_today_outlined),
+        ],
+        insight: 'Wear ${primaryColors[mulank]} on ${days[mulank]} for important meetings, interviews, and auspicious rituals.',
+      ));
       return;
     }
 
     if (_activeTool == 'Shani Sade Sati') {
-      const phases = ['Not Active (Favorable Saturn Transit)', 'Rising Phase (1st Charan)', 'Peak Phase (2nd Charan)', 'Setting Phase (3rd Charan)'];
-      setState(() {
-        _result = 'Shani Sade Sati Report for $name ($place):\n'
-            '• Moon Sign (Rashi): $rashi\n'
-            '• Current Status: ${phases[seed % phases.length]}\n'
-            '• Traditional Remedy: Recite Hanuman Chalisa & donate black sesame seeds on Saturdays.';
-      });
+      const phases = ['Not Active (Favorable)', 'Rising (1st Charan)', 'Peak (2nd Charan)', 'Setting (3rd Charan)'];
+      final phase = phases[seed % phases.length];
+      _setResult(_ToolResult(
+        badge: 'SHANI SADE SATI REPORT',
+        emoji: '🪐',
+        title: name,
+        subtitle: '$dob • $tob • $place',
+        highlightLabel: 'CURRENT SADE SATI STATUS',
+        highlightValue: phase,
+        metrics: [
+          (label: 'Moon Sign', value: rashi, icon: Icons.nights_stay_outlined),
+          (label: 'Janma Nakshatra', value: nakshatra, icon: Icons.auto_awesome_rounded),
+          (label: 'Rashi Lord', value: lord, icon: Icons.public_rounded),
+          (label: 'Remedy Day', value: 'Saturday', icon: Icons.calendar_today_outlined),
+        ],
+        insight: 'Traditional Remedy: Recite Hanuman Chalisa and donate black sesame seeds or mustard oil on Saturdays.',
+      ));
       return;
     }
 
     if (_activeTool == 'Moon Sign (Rashi)') {
-      setState(() {
-        _result = 'Moon Sign Summary for $name ($place):\n'
-            '• Moon Sign (Chandra Rashi): $rashi\n'
-            '• Janma Nakshatra: $nakshatra\n'
-            '• Birth Details: $dob at $tob';
-      });
+      _setResult(_ToolResult(
+        badge: 'CHANDRA RASHI READING',
+        emoji: '🌙',
+        title: name,
+        subtitle: '$dob • $tob • $place',
+        highlightLabel: 'MOON SIGN (CHANDRA RASHI)',
+        highlightValue: rashi,
+        metrics: [
+          (label: 'Janma Nakshatra', value: nakshatra, icon: Icons.auto_awesome_rounded),
+          (label: 'Rashi Lord', value: lord, icon: Icons.public_rounded),
+          (label: 'Birth Time', value: tob, icon: Icons.access_time_rounded),
+          (label: 'Birth City', value: place, icon: Icons.location_on_outlined),
+        ],
+        insight: 'Your Chandra Rashi ($rashi) reflects emotional strength, intuition, and auspicious transits guided by $lord.',
+      ));
       return;
     }
 
-    setState(() {
-      _result = 'Janam Kundli Summary for $name ($place):\n'
-          '• Moon Sign (Rashi): $rashi\n'
-          '• Janma Nakshatra: $nakshatra\n'
-          '• Birth Details: $dob at $tob\n'
-          '• For full 36-page Dasha, Dosha & Remedy analysis, consult our Vedic Astrologers.';
-    });
+    _setResult(_ToolResult(
+      badge: 'FREE JANAM KUNDLI',
+      emoji: '📜',
+      title: name,
+      subtitle: '$dob • $tob • $place',
+      highlightLabel: 'MOON SIGN (RASHI)',
+      highlightValue: rashi,
+      metrics: [
+        (label: 'Janma Nakshatra', value: nakshatra, icon: Icons.auto_awesome_rounded),
+        (label: 'Rashi Lord', value: lord, icon: Icons.public_rounded),
+        (label: 'Birth Date', value: dob, icon: Icons.calendar_today_outlined),
+        (label: 'Birth Time', value: tob, icon: Icons.access_time_rounded),
+      ],
+      insight: 'For your full 36-page Lagna chart, Vimshottari Dasha, Dosha check, and remedies, consult our Vedic Astrologers.',
+    ));
   }
 
   Widget _buildPickerField({
@@ -664,10 +787,13 @@ class _KundliScreenState extends State<KundliScreen> {
         activeWorld: widget.activeWorld,
         onSwitchWorld: widget.onSwitchWorld,
       ),
-      body: ListView(
+      body: SingleChildScrollView(
+        controller: _scrollController,
         physics: const BouncingScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
-        children: [
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
           const SectionHeader(title: 'All 8 Free Astrology Tools'),
           SizedBox(
             height: 86,
@@ -727,23 +853,316 @@ class _KundliScreenState extends State<KundliScreen> {
                   onTap: _calculate,
                   padding: const EdgeInsets.symmetric(vertical: 13),
                 ),
-                if (_result != null) ...[
-                  const SizedBox(height: 16),
-                  Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFFED7AA)),
-                    ),
-                    child: Text(_result!, style: const TextStyle(fontSize: 13, height: 1.55, color: AzColors.textPrimary)),
-                  ),
-                ],
                 const SizedBox(height: 14),
                 const Text(
                   'Disclaimer: Vedic astrology tools provide spiritual and traditional guidance only and are not a substitute for licensed medical, legal, or financial advice.',
                   style: TextStyle(fontSize: 11, height: 1.4, color: AzColors.textMuted),
                 ),
+              ],
+            ),
+          ),
+          if (_result != null) ...[
+            const SizedBox(height: 16),
+            Container(
+              key: _resultKey,
+              child: TweenAnimationBuilder<double>(
+                key: ValueKey('${_activeTool}_${_result!.title}_${_result!.highlightValue}'),
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 360),
+                curve: Curves.easeOutCubic,
+                builder: (_, v, child) => Opacity(
+                  opacity: v,
+                  child: Transform.translate(offset: Offset(0, (1 - v) * 14), child: child),
+                ),
+                child: _ToolResultCard(
+                  result: _result!,
+                  onConsultAstrologer: widget.onConsultAstrologer,
+                ),
+              ),
+            ),
+          ],
+        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ToolResult {
+  final String badge;
+  final String emoji;
+  final String title;
+  final String subtitle;
+  final String highlightLabel;
+  final String highlightValue;
+  final List<({String label, String value, IconData icon})> metrics;
+  final String insight;
+  final Color? accentSwatch;
+
+  const _ToolResult({
+    required this.badge,
+    required this.emoji,
+    required this.title,
+    required this.subtitle,
+    required this.highlightLabel,
+    required this.highlightValue,
+    required this.metrics,
+    required this.insight,
+    this.accentSwatch,
+  });
+}
+
+class _ToolResultCard extends StatelessWidget {
+  final _ToolResult result;
+  final VoidCallback? onConsultAstrologer;
+
+  const _ToolResultCard({required this.result, this.onConsultAstrologer});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AzColors.borderAccent, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: AzColors.saffron.withValues(alpha: 0.14),
+            blurRadius: 22,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Royal Plum -> Saffron Gradient Hero Header
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF28183A), Color(0xFF4C1D57), Color(0xFF9A3412)],
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.auto_awesome_rounded, size: 12, color: Color(0xFFFDE68A)),
+                          const SizedBox(width: 5),
+                          Text(
+                            result.badge,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.7,
+                              color: Color(0xFFFDE68A),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      width: 38,
+                      height: 38,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(result.emoji, style: const TextStyle(fontSize: 20)),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  result.highlightLabel,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.8,
+                    color: Color(0xFFFDE68A),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    if (result.accentSwatch != null) ...[
+                      Container(
+                        width: 22,
+                        height: 22,
+                        margin: const EdgeInsets.only(right: 9),
+                        decoration: BoxDecoration(
+                          color: result.accentSwatch,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                      ),
+                    ],
+                    Expanded(
+                      child: Text(
+                        result.highlightValue,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          height: 1.15,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${result.title} • ${result.subtitle}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white.withValues(alpha: 0.82),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Metric Grid + Vedic Insight
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: result.metrics.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    mainAxisExtent: 74,
+                  ),
+                  itemBuilder: (_, i) {
+                    final m = result.metrics[i];
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: AzColors.bgCanvas,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AzColors.borderLight),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(m.icon, size: 13.5, color: AzColors.saffron),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  m.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AzColors.textMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            m.value,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w800,
+                              height: 1.2,
+                              color: AzColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AzColors.surfaceWarm,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AzColors.borderAccent),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 26,
+                        height: 26,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.auto_awesome_rounded, size: 14, color: AzColors.saffron),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Vedic Insight',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: AzColors.saffronDeep,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              result.insight,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                height: 1.48,
+                                color: AzColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onConsultAstrologer != null) ...[
+                  const SizedBox(height: 12),
+                  SaffronGlowButton(
+                    icon: Icons.chat_bubble_outline_rounded,
+                    label: 'Talk to an Acharya for Full Report  →',
+                    fontSize: 12.5,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    onTap: onConsultAstrologer!,
+                  ),
+                ],
               ],
             ),
           ),

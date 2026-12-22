@@ -181,7 +181,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             HomeScreen(onNavigateTab: (i) => setState(() => _index = i), activeWorld: _world, onSwitchWorld: _switchWorld),
             AstrologersScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
             MandirsBlogsScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
-            KundliScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
+            KundliScreen(
+              activeWorld: _world,
+              onSwitchWorld: _switchWorld,
+              onConsultAstrologer: () => setState(() => _index = 1),
+            ),
             WalletScreen(activeWorld: _world, onSwitchWorld: _switchWorld),
           ];
 
