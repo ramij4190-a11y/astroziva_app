@@ -61,12 +61,7 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
   final _tobCtrl = TextEditingController();
   final _pobCtrl = TextEditingController();
 
-  List<String> get _allSlots {
-    final raw = widget.astrologer['slots'];
-    if (raw is List && raw.isNotEmpty) return raw.map((e) => e.toString()).toList();
-    final str = (widget.astrologer['available_slots'] ?? '11 AM, 12 PM, 1 PM, 2 PM, 3 PM, 4 PM, 5 PM').toString();
-    return str.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-  }
+  List<String> get _allSlots => parseAstrologerSlots(widget.astrologer);
 
   String get _isoDate {
     final d = DateTime.now().add(Duration(days: _dayOffset));
@@ -77,8 +72,23 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
   void initState() {
     super.initState();
     _mode = widget.initialMode;
-    _dayOffset = widget.initialDateLabel == 'Tomorrow' ? 1 : 0;
-    _slot = widget.initialSlot ?? (_allSlots.isNotEmpty ? _allSlots.first : '11 AM');
+    final slots = _allSlots;
+    final requestedDayOffset = widget.initialDateLabel == 'Tomorrow' ? 1 : 0;
+    final todayFree = slots.where((s) => !isConsultationSlotPast(s, 0)).toList();
+
+    if (widget.initialDateLabel == null && todayFree.isEmpty) {
+      _dayOffset = 1;
+      _slot = slots.isNotEmpty ? slots.first : null;
+    } else {
+      _dayOffset = requestedDayOffset;
+      final candidate = widget.initialSlot;
+      if (candidate != null && !isConsultationSlotPast(candidate, _dayOffset)) {
+        _slot = candidate;
+      } else {
+        final free = slots.where((s) => !isConsultationSlotPast(s, _dayOffset)).toList();
+        _slot = free.isNotEmpty ? free.first : null;
+      }
+    }
 
     final u = AuthService.currentUser.value;
     if (u != null) {
@@ -114,8 +124,10 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
           _bookedSlots = (res.data['booked_slots'] as List).map((e) => e.toString()).toList();
           if (_bookedSlots.contains('FULL_DAY')) {
             _slot = null;
-          } else if (_slot == null || _bookedSlots.contains(_slot)) {
-            final free = _allSlots.where((s) => !_bookedSlots.contains(s)).toList();
+          } else if (_slot == null || _bookedSlots.contains(_slot) || isConsultationSlotPast(_slot!, _dayOffset)) {
+            final free = _allSlots
+                .where((s) => !_bookedSlots.contains(s) && !isConsultationSlotPast(s, _dayOffset))
+                .toList();
             _slot = free.isNotEmpty ? free.first : null;
           }
         });
@@ -272,7 +284,14 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
 
   void _selectDay(int offset) {
     if (_dayOffset == offset) return;
-    setState(() => _dayOffset = offset);
+    setState(() {
+      _dayOffset = offset;
+      _bookedSlots = [];
+      final free = _allSlots.where((s) => !isConsultationSlotPast(s, offset)).toList();
+      if (_slot == null || !free.contains(_slot)) {
+        _slot = free.isNotEmpty ? free.first : null;
+      }
+    });
     _fetchBookedSlots();
   }
 
@@ -561,7 +580,7 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
                                 ],
                               ),
                             )
-                          else
+                          else ...[
                             GridView.builder(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
@@ -575,19 +594,21 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
                               itemBuilder: (_, idx) {
                                 final s = _allSlots[idx];
                                 final taken = _bookedSlots.contains(s);
-                                final active = _slot == s && !taken;
+                                final past = isConsultationSlotPast(s, _dayOffset);
+                                final unavailable = taken || past;
+                                final active = _slot == s && !unavailable;
                                 return GestureDetector(
-                                  onTap: taken ? null : () => setState(() => _slot = s),
+                                  onTap: unavailable ? null : () => setState(() => _slot = s),
                                   child: Container(
                                     alignment: Alignment.center,
                                     padding: const EdgeInsets.symmetric(horizontal: 8),
                                     decoration: BoxDecoration(
-                                      color: taken
+                                      color: unavailable
                                           ? const Color(0xFFF1F5F9)
                                           : (active ? AzColors.surfaceWarm : Colors.white),
                                       borderRadius: BorderRadius.circular(10),
                                       border: Border.all(
-                                        color: taken
+                                        color: unavailable
                                             ? const Color(0xFFE2E8F0)
                                             : (active ? AzColors.saffron : AzColors.borderLight),
                                         width: active ? 1.5 : 1,
@@ -601,8 +622,8 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
                                       style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        decoration: taken ? TextDecoration.lineThrough : null,
-                                        color: taken
+                                        decoration: unavailable ? TextDecoration.lineThrough : null,
+                                        color: unavailable
                                             ? AzColors.textMuted
                                             : (active ? AzColors.saffronDeep : AzColors.textPrimary),
                                       ),
@@ -611,6 +632,14 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
                                 );
                               },
                             ),
+                            if (_dayOffset == 0 && _allSlots.every((s) => isConsultationSlotPast(s, 0))) ...[
+                              const SizedBox(height: 8),
+                              const Text(
+                                "Today's slots have already passed. Please select Tomorrow.",
+                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AzColors.textMuted),
+                              ),
+                            ],
+                          ],
                         ],
                       ),
                     ),

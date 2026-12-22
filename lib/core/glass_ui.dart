@@ -206,6 +206,41 @@ String formatExp(dynamic raw) {
   return '$s yrs';
 }
 
+/// Extracts consultation time slots from an astrologer payload.
+List<String> parseAstrologerSlots(Map<String, dynamic> astrologer) {
+  final raw = astrologer['slots'];
+  if (raw is List && raw.isNotEmpty) {
+    return raw.map((e) => e.toString().trim()).where((e) => e.isNotEmpty).toList();
+  }
+  final str = (astrologer['available_slots'] ?? '11 AM, 12 PM, 1 PM, 2 PM, 3 PM, 4 PM, 5 PM').toString();
+  return str.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+}
+
+/// Returns true if [slot] (e.g. "11 AM", "6PM", "10:30 AM") is already in the past for [dayOffset] (0 = Today).
+bool isConsultationSlotPast(String slot, int dayOffset, {DateTime? now}) {
+  if (dayOffset > 0) return false;
+  if (dayOffset < 0) return true;
+
+  final match = RegExp(r'^\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*$', caseSensitive: false).firstMatch(slot);
+  if (match == null) return false;
+
+  var hour = int.tryParse(match.group(1) ?? '');
+  final minute = int.tryParse(match.group(2) ?? '0') ?? 0;
+  final meridiem = match.group(3)?.toUpperCase();
+  if (hour == null) return false;
+
+  if (meridiem == 'AM') {
+    if (hour == 12) hour = 0;
+  } else if (meridiem == 'PM') {
+    if (hour < 12) hour += 12;
+  }
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return false;
+
+  final current = now ?? DateTime.now();
+  final slotTime = DateTime(current.year, current.month, current.day, hour, minute);
+  return !slotTime.isAfter(current);
+}
+
 InputDecoration azInputDecoration(String label, {String? hint, String? prefixText, IconData? icon}) {
   return InputDecoration(
     labelText: label,

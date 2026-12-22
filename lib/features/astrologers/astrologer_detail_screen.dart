@@ -17,6 +17,7 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
   late Future<Map<String, dynamic>> _future;
   String _selectedDay = 'Today';
   String? _selectedSlot;
+  bool _initializedSlot = false;
   bool _bioExpanded = false;
 
   @override
@@ -35,8 +36,24 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
         builder: (context, snap) {
           final a = (snap.data?['astrologer'] as Map<String, dynamic>?) ?? widget.initialSummary ?? <String, dynamic>{};
           final reviews = (snap.data?['reviews'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
-          final slots = (a['slots'] as List?)?.map((e) => e.toString()).toList() ?? ['11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM'];
-          _selectedSlot ??= slots.isNotEmpty ? slots.first : '11 AM';
+          final slots = parseAstrologerSlots(a);
+          if (!_initializedSlot) {
+            _initializedSlot = true;
+            final todayFree = slots.where((s) => !isConsultationSlotPast(s, 0)).toList();
+            if (todayFree.isNotEmpty) {
+              _selectedDay = 'Today';
+              _selectedSlot = todayFree.first;
+            } else {
+              _selectedDay = 'Tomorrow';
+              _selectedSlot = slots.isNotEmpty ? slots.first : null;
+            }
+          }
+          final dayOffset = _selectedDay == 'Tomorrow' ? 1 : 0;
+          if (_selectedSlot != null && isConsultationSlotPast(_selectedSlot!, dayOffset)) {
+            final free = slots.where((s) => !isConsultationSlotPast(s, dayOffset)).toList();
+            _selectedSlot = free.isNotEmpty ? free.first : null;
+          }
+          final allTodayPast = dayOffset == 0 && slots.every((s) => isConsultationSlotPast(s, 0));
           final online = a['is_online'] == true;
           final rate = a['price_per_min'] ?? 15;
 
@@ -172,7 +189,14 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                                 child: Padding(
                                   padding: EdgeInsets.only(right: idx == 0 ? 8 : 0),
                                   child: GestureDetector(
-                                    onTap: () => setState(() => _selectedDay = d),
+                                    onTap: () => setState(() {
+                                      _selectedDay = d;
+                                      final nextOffset = d == 'Tomorrow' ? 1 : 0;
+                                      if (_selectedSlot == null || isConsultationSlotPast(_selectedSlot!, nextOffset)) {
+                                        final free = slots.where((s) => !isConsultationSlotPast(s, nextOffset)).toList();
+                                        _selectedSlot = free.isNotEmpty ? free.first : null;
+                                      }
+                                    }),
                                     child: Container(
                                       alignment: Alignment.center,
                                       padding: const EdgeInsets.symmetric(vertical: 10),
@@ -211,17 +235,22 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                             ),
                             itemBuilder: (_, idx) {
                               final s = slots[idx];
-                              final active = _selectedSlot == s;
+                              final isPast = isConsultationSlotPast(s, dayOffset);
+                              final active = !isPast && _selectedSlot == s;
                               return GestureDetector(
-                                onTap: () => setState(() => _selectedSlot = s),
+                                onTap: isPast ? null : () => setState(() => _selectedSlot = s),
                                 child: Container(
                                   alignment: Alignment.center,
                                   padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
-                                    color: active ? AzColors.surfaceWarm : Colors.white,
+                                    color: isPast
+                                        ? const Color(0xFFF1F5F9)
+                                        : (active ? AzColors.surfaceWarm : Colors.white),
                                     borderRadius: BorderRadius.circular(10),
                                     border: Border.all(
-                                      color: active ? AzColors.saffron : AzColors.borderLight,
+                                      color: isPast
+                                          ? const Color(0xFFE2E8F0)
+                                          : (active ? AzColors.saffron : AzColors.borderLight),
                                       width: active ? 1.5 : 1,
                                     ),
                                   ),
@@ -233,13 +262,23 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w700,
-                                      color: active ? AzColors.saffronDeep : AzColors.textPrimary,
+                                      decoration: isPast ? TextDecoration.lineThrough : null,
+                                      color: isPast
+                                          ? AzColors.textMuted
+                                          : (active ? AzColors.saffronDeep : AzColors.textPrimary),
                                     ),
                                   ),
                                 ),
                               );
                             },
                           ),
+                          if (allTodayPast) ...[
+                            const SizedBox(height: 8),
+                            const Text(
+                              "Today's slots have already passed. Please choose Tomorrow.",
+                              style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AzColors.textMuted),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -312,8 +351,8 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                             context,
                             a,
                             initialMode: 'Chat',
-                            initialDateLabel: _selectedDay,
-                            initialSlot: _selectedSlot,
+                            initialDateLabel: _selectedSlot == null ? 'Tomorrow' : _selectedDay,
+                            initialSlot: _selectedSlot ?? (slots.isNotEmpty ? slots.first : null),
                           ),
                           icon: const Icon(Icons.chat_bubble_outline, size: 17),
                           label: Text(
@@ -336,15 +375,15 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                       Expanded(
                         child: SaffronGlowButton(
                           icon: Icons.event_available_rounded,
-                          label: 'Book ($_selectedDay ${_selectedSlot ?? ''})',
+                          label: _selectedSlot != null ? 'Book ($_selectedDay $_selectedSlot)' : 'Book Tomorrow',
                           fontSize: 12.5,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           onTap: () => showBookConsultationSheet(
                             context,
                             a,
                             initialMode: 'Audio Call',
-                            initialDateLabel: _selectedDay,
-                            initialSlot: _selectedSlot,
+                            initialDateLabel: _selectedSlot == null ? 'Tomorrow' : _selectedDay,
+                            initialSlot: _selectedSlot ?? (slots.isNotEmpty ? slots.first : null),
                           ),
                         ),
                       ),
