@@ -264,7 +264,7 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
     return LightAmbientBackground(
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        appBar: buildAzHeader(showBack: true, subtitle: '• Sacred Chadhawa'),
+        appBar: buildAzHeader(showBack: true, subtitle: '• Offer Chadhawa'),
         body: FutureBuilder<Map<String, dynamic>>(
           future: _future,
           builder: (context, snap) {
@@ -284,6 +284,7 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                   orElse: () => pkgs.isNotEmpty ? pkgs.first : null,
                 );
 
+            final slotsFull = p['is_slots_full'] == true || p['slots_full'] == true;
             final selectedItems = items.where((c) => _selectedIds.contains((c['id'] as num?)?.toInt() ?? 0)).toList();
             final chadhawasTotal = selectedItems.fold<int>(0, (sum, c) => sum + ((c['price'] ?? 0) as num).toInt());
             final pujaPrice = _includePuja ? ((selectedPkg?['price'] ?? p['price'] ?? 351) as num).toInt() : 0;
@@ -295,8 +296,9 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                 Expanded(
                   child: ListView(
                     physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 24),
+                    padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
                     children: [
+                      // 1. Clean Temple & Puja Header Card
                       GlassCard(
                         borderRadius: 22,
                         padding: EdgeInsets.zero,
@@ -305,33 +307,118 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                           children: [
                             ClipRRect(
                               borderRadius: const BorderRadius.vertical(top: Radius.circular(21)),
-                              child: AspectRatio(
-                                aspectRatio: 16 / 9,
-                                child: Image.network(
-                                  (p['image'] ?? '').toString(),
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) => Container(
-                                    width: double.infinity,
-                                    color: AzColors.surfaceWarm,
-                                    child: const Center(child: Icon(Icons.temple_hindu, color: AzColors.saffron, size: 42)),
+                              child: Stack(
+                                children: [
+                                  AspectRatio(
+                                    aspectRatio: 16 / 9,
+                                    child: Image.network(
+                                      (p['image'] ?? '').toString(),
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        width: double.infinity,
+                                        color: AzColors.surfaceWarm,
+                                        child: const Center(child: Icon(Icons.temple_hindu, color: AzColors.saffron, size: 44)),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          gradient: LinearGradient(
+                                            begin: Alignment.topCenter,
+                                            end: Alignment.bottomCenter,
+                                            colors: [Colors.transparent, Colors.black.withValues(alpha: 0.55)],
+                                            stops: const [0.45, 1.0],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 12,
+                                    bottom: 10,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withValues(alpha: 0.72),
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.calendar_month_rounded, size: 13, color: AzColors.amberGold),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            '${p['event_date'] ?? 'Puja Date Open'}',
+                                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    right: 12,
+                                    top: 10,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: slotsFull
+                                            ? Colors.red.shade800.withValues(alpha: 0.9)
+                                            : const Color(0xFF065F46).withValues(alpha: 0.9),
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: Text(
+                                        slotsFull ? 'All Slots Booked' : 'Offerings Open',
+                                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             Padding(
-                              padding: const EdgeInsets.all(14),
+                              padding: const EdgeInsets.all(15),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    (p['name'] ?? 'Sacred Puja').toString(),
-                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AzColors.textPrimary),
+                                    (p['name'] ?? 'Sacred Chadhawa').toString(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 19,
+                                      color: AzColors.textPrimary,
+                                      height: 1.25,
+                                    ),
                                   ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '📍 ${p['temple_name'] ?? ''} • ${p['event_date'] ?? 'Muhurat Open'}',
-                                    style: const TextStyle(fontSize: 12, color: AzColors.textSecondary, fontWeight: FontWeight.w600),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.location_on_rounded, size: 17, color: AzColors.saffron),
+                                      const SizedBox(width: 5),
+                                      Expanded(
+                                        child: Text(
+                                          '${p['temple_name'] ?? 'Sacred Temple'}${(p['temple_location'] ?? '').toString().isNotEmpty ? ' • ${p['temple_location']}' : ''}',
+                                          style: const TextStyle(fontSize: 13.5, color: AzColors.textSecondary, fontWeight: FontWeight.w600),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Divider(height: 1, color: AzColors.borderLight),
+                                  const SizedBox(height: 10),
+                                  const Row(
+                                    children: [
+                                      Icon(Icons.verified_rounded, size: 16, color: AzColors.emerald),
+                                      SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          'Offered in your Name & Gotra • Video sent on WhatsApp',
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.textPrimary),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
@@ -339,46 +426,168 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
 
-                      // Optional Add-On: Add Sacred Puja Sankalp (matching website Chadhawa page)
-                      const SectionHeader(
-                        title: 'Add Sacred Puja Sankalp',
-                        subtitle: 'Combine main Vedic Puja with your Chadhawa offerings',
+                      // 2. Step 1: Spacious Full-Width Chadhawa Offerings
+                      const Text(
+                        'Step 1: Select Sacred Offerings',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
                       ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Tap "+ Add" on one or more items you wish to offer at the temple.',
+                        style: TextStyle(fontSize: 13, color: AzColors.textSecondary, fontWeight: FontWeight.w500),
+                      ),
+                      const SizedBox(height: 12),
+
+                      if (items.isEmpty)
+                        const GlassCard(
+                          borderRadius: 18,
+                          padding: EdgeInsets.all(18),
+                          child: Center(
+                            child: Text(
+                              'No offerings listed for this Puja yet.',
+                              style: TextStyle(fontSize: 14, color: AzColors.textSecondary, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        )
+                      else
+                        ...items.map((c) {
+                          final cid = (c['id'] as num?)?.toInt() ?? 0;
+                          final added = _selectedIds.contains(cid);
+                          final desc = (c['description'] ?? '').toString().trim();
+
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: GlassCard(
+                              borderRadius: 18,
+                              tint: added ? AzColors.surfaceWarm : Colors.white.withValues(alpha: 0.96),
+                              borderColor: added ? AzColors.saffron : AzColors.borderLight,
+                              padding: const EdgeInsets.all(12),
+                              onTap: () => setState(() {
+                                if (added) {
+                                  _selectedIds.remove(cid);
+                                } else {
+                                  _selectedIds.add(cid);
+                                }
+                              }),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Image.network(
+                                      (c['image'] ?? '').toString(),
+                                      width: 82,
+                                      height: 82,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(
+                                        width: 82,
+                                        height: 82,
+                                        color: AzColors.peachWash,
+                                        child: const Center(child: Icon(Icons.local_florist, color: AzColors.saffron, size: 30)),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          (c['title'] ?? '').toString(),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15.5,
+                                            color: AzColors.textPrimary,
+                                            height: 1.25,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          desc.isNotEmpty ? desc : 'Offered in your name & Gotra by temple Pandit ji',
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 12.5, color: AzColors.textSecondary, height: 1.35),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          '₹${c['price']}',
+                                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: AzColors.textPrimary),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                    decoration: BoxDecoration(
+                                      color: added ? AzColors.saffron : AzColors.surfaceWarm,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(color: AzColors.saffron, width: 1.4),
+                                    ),
+                                    child: Text(
+                                      added ? 'Added ✓' : '+ Add',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        color: added ? Colors.white : AzColors.saffronDeep,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+
+                      const SizedBox(height: 10),
+
+                      // 3. Step 2 (Optional): Add Full Puja Sankalp
+                      const Text(
+                        'Step 2 (Optional): Include Full Puja?',
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'You can also book the main Puja Sankalp along with your Chadhawa.',
+                        style: TextStyle(fontSize: 13, color: AzColors.textSecondary),
+                      ),
+                      const SizedBox(height: 10),
                       GlassCard(
                         borderRadius: 18,
                         tint: _includePuja ? AzColors.surfaceWarm : Colors.white,
                         borderColor: _includePuja ? AzColors.saffron : AzColors.borderLight,
-                        padding: const EdgeInsets.all(12),
+                        padding: const EdgeInsets.all(14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
                                 Container(
-                                  width: 44,
-                                  height: 44,
+                                  width: 46,
+                                  height: 46,
                                   decoration: BoxDecoration(
                                     color: AzColors.peachWash,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Icon(Icons.temple_hindu_rounded, color: AzColors.saffron, size: 22),
+                                  child: const Icon(Icons.temple_hindu_rounded, color: AzColors.saffronDeep, size: 24),
                                 ),
-                                const SizedBox(width: 10),
+                                const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        (p['name'] ?? 'Sacred Puja Sankalp').toString(),
+                                        (p['name'] ?? 'Main Puja Sankalp').toString(),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AzColors.textPrimary),
+                                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AzColors.textPrimary),
                                       ),
+                                      const SizedBox(height: 2),
                                       Text(
-                                        'From ₹${selectedPkg?['price'] ?? p['price'] ?? 351} • Name & Gotra Sankalp',
-                                        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AzColors.textSecondary),
+                                        'From ₹${selectedPkg?['price'] ?? p['price'] ?? 351} • Personal Sankalp',
+                                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AzColors.textSecondary),
                                       ),
                                     ],
                                   ),
@@ -387,18 +596,18 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                                 GestureDetector(
                                   onTap: () => setState(() => _includePuja = !_includePuja),
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                                     decoration: BoxDecoration(
                                       color: _includePuja ? AzColors.saffron : AzColors.surfaceWarm,
                                       borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(color: AzColors.saffron),
+                                      border: Border.all(color: AzColors.saffron, width: 1.4),
                                     ),
                                     child: Text(
                                       _includePuja ? 'Added ✓' : '+ Add Puja',
                                       style: TextStyle(
-                                        fontSize: 11.5,
+                                        fontSize: 12.5,
                                         fontWeight: FontWeight.w800,
-                                        color: _includePuja ? Colors.white : AzColors.saffron,
+                                        color: _includePuja ? Colors.white : AzColors.saffronDeep,
                                       ),
                                     ),
                                   ),
@@ -406,14 +615,14 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                               ],
                             ),
                             if (_includePuja && pkgs.isNotEmpty) ...[
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
                               const Divider(height: 1, color: AzColors.borderLight),
                               const SizedBox(height: 10),
                               const Text(
-                                'Select Seva Package:',
-                                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.textSecondary),
+                                'Choose Puja Package:',
+                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 8),
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
@@ -423,7 +632,7 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                                   return GestureDetector(
                                     onTap: () => setState(() => _selectedPackageId = pkId),
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                                       decoration: BoxDecoration(
                                         color: act ? AzColors.saffron : Colors.white,
                                         borderRadius: BorderRadius.circular(12),
@@ -432,7 +641,7 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                                       child: Text(
                                         '${pk['name']} • ₹${pk['price']}',
                                         style: TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: 12.5,
                                           fontWeight: FontWeight.w800,
                                           color: act ? Colors.white : AzColors.textPrimary,
                                         ),
@@ -445,147 +654,89 @@ class _PujaChadhawaDetailScreenState extends State<PujaChadhawaDetailScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
-
-                      const SectionHeader(
-                        title: 'Select Sacred Chadhawa Offerings',
-                        subtitle: 'Tap + Add to include multiple offerings in one Sankalp',
-                      ),
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: items.length,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          childAspectRatio: 0.72,
-                        ),
-                        itemBuilder: (_, i) {
-                          final c = items[i];
-                          final cid = (c['id'] as num?)?.toInt() ?? 0;
-                          final added = _selectedIds.contains(cid);
-                          return GlassCard(
-                            borderRadius: 18,
-                            tint: added ? const Color(0xFFFFF7ED) : Colors.white.withValues(alpha: 0.94),
-                            borderColor: added ? AzColors.saffron : AzColors.borderLight,
-                            padding: const EdgeInsets.all(10),
-                            onTap: () => setState(() {
-                              if (added) {
-                                _selectedIds.remove(cid);
-                              } else {
-                                _selectedIds.add(cid);
-                              }
-                            }),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Image.network(
-                                    (c['image'] ?? '').toString(),
-                                    height: 92,
-                                    width: double.infinity,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => Container(
-                                      height: 92,
-                                      width: double.infinity,
-                                      color: const Color(0xFFFFF7ED),
-                                      child: const Center(child: Icon(Icons.local_florist, color: AzColors.saffron)),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  (c['title'] ?? '').toString(),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: AzColors.textPrimary, height: 1.25),
-                                ),
-                                const Spacer(),
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text('₹${c['price']}', style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5, color: AzColors.textPrimary)),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                      decoration: BoxDecoration(
-                                        color: added ? AzColors.saffron : const Color(0xFFFFF7ED),
-                                        borderRadius: BorderRadius.circular(999),
-                                        border: Border.all(color: AzColors.saffron),
-                                      ),
-                                      child: Text(
-                                        added ? 'Added ✓' : '+ Add',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w800,
-                                          color: added ? Colors.white : AzColors.saffron,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
                     ],
                   ),
                 ),
-                if (hasSelection)
-                  ClipRRect(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.95),
-                          border: const Border(top: BorderSide(color: AzColors.borderLight)),
-                        ),
-                        child: SafeArea(
-                          top: false,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                flex: 4,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      _includePuja
-                                          ? 'Puja + ${selectedItems.length} Chadhawa'
-                                          : '${selectedItems.length} ${selectedItems.length == 1 ? 'Offering' : 'Offerings'} Selected',
-                                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
-                                    ),
-                                    Text('₹$total', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AzColors.textPrimary)),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                flex: 6,
-                                child: SaffronGlowButton(
-                                  icon: Icons.local_florist_rounded,
-                                  label: 'Book Sankalp  →',
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  onTap: () => showBookChadhawaCartSheet(
-                                    context,
-                                    puja: p,
-                                    items: selectedItems,
-                                    availableChadhawas: items,
-                                    addedPujaPackage: selectedPkg,
-                                    includePuja: _includePuja,
+
+                // Always-visible Sticky Bottom Bar (Guides user clearly!)
+                ClipRRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.96),
+                        border: const Border(top: BorderSide(color: AzColors.borderLight)),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    hasSelection
+                                        ? (_includePuja
+                                            ? 'Puja + ${selectedItems.length} Chadhawa'
+                                            : '${selectedItems.length} ${selectedItems.length == 1 ? 'Offering' : 'Offerings'}')
+                                        : 'Nothing selected',
+                                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
                                   ),
-                                ),
+                                  Text(
+                                    hasSelection ? '₹$total' : 'Tap + Add',
+                                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AzColors.textPrimary),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 6,
+                              child: slotsFull
+                                  ? Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 14),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.shade300,
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      child: const Text(
+                                        'All Slots Booked',
+                                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Colors.black54),
+                                      ),
+                                    )
+                                  : SaffronGlowButton(
+                                      icon: Icons.local_florist_rounded,
+                                      label: hasSelection ? 'Offer Chadhawa  →' : 'Select Offering Above',
+                                      padding: const EdgeInsets.symmetric(vertical: 15),
+                                      onTap: () {
+                                        if (!hasSelection) {
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(content: Text('Please tap "+ Add" on any Chadhawa offering above.')),
+                                          );
+                                          return;
+                                        }
+                                        showBookChadhawaCartSheet(
+                                          context,
+                                          puja: p,
+                                          items: selectedItems,
+                                          availableChadhawas: items,
+                                          addedPujaPackage: selectedPkg,
+                                          includePuja: _includePuja,
+                                        );
+                                      },
+                                    ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
+                ),
               ],
             );
           },
