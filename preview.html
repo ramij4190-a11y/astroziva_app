@@ -24,7 +24,49 @@
     .btn { background: #ea580c; color: #fff; border: none; padding: 12px 18px; border-radius: 999px; font-weight: 700; width: 100%; cursor: pointer; font-size: 0.95rem; }
     .chip { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font-weight: 700; cursor: pointer; margin: 4px; }
     .chip.active { background: #ea580c; color: #fff; border-color: #ea580c; }
-    .toast { position: absolute; top: 68px; left: 16px; right: 16px; background: #0f172a; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 0.85rem; display: none; z-index: 20; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    .toast { position: absolute; top: 68px; left: 16px; right: 16px; background: #0f172a; color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 0.85rem; display: none; z-index: 40; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    .astro-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .btn-outline { background: #fff; color: #ea580c; border: 1.2px solid #ea580c; padding: 9px 12px; border-radius: 999px; font-weight: 700; font-size: 0.82rem; cursor: pointer; }
+    .btn-saffron { background: linear-gradient(135deg, #ea5a0b, #f9ae10); color: #fff; border: none; padding: 9px 12px; border-radius: 999px; font-weight: 700; font-size: 0.82rem; cursor: pointer; box-shadow: 0 4px 10px rgba(234,88,12,0.22); }
+    .sheet-backdrop { position: absolute; inset: 0; background: rgba(15,23,42,0.48); display: none; align-items: flex-end; z-index: 30; }
+    .sheet-backdrop.open { display: flex; }
+    .sheet { width: 100%; height: 89%; background: #fffaf5; border-radius: 24px 24px 0 0; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -10px 30px rgba(0,0,0,0.25); }
+    .sheet-head { background: #fff; padding: 10px 14px 12px; border-bottom: 1px solid #f6eee0; }
+    .sheet-handle { width: 38px; height: 4px; background: #fed7aa; border-radius: 999px; margin: 0 auto 10px; }
+    .sheet-head-row { display: flex; align-items: center; gap: 10px; }
+    .sheet-avatar { width: 42px; height: 42px; border-radius: 50%; background: #fff7ed; border: 1px solid #fed7aa; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+    .sheet-close { background: none; border: none; font-size: 1.25rem; color: #334155; cursor: pointer; padding: 4px 8px; }
+    .sheet-body { flex: 1; overflow-y: auto; padding: 12px 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .sec-card { background: #fff; border: 1px solid #f6eee0; border-radius: 16px; padding: 13px; box-shadow: 0 4px 14px rgba(234,88,12,0.05); }
+    .sec-title-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .sec-num { width: 22px; height: 22px; border-radius: 50%; background: #fff7ed; color: #c2410c; font-size: 0.72rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .sec-title { font-size: 0.88rem; font-weight: 800; color: #1e293b; flex: 1; }
+    .sec-badge { background: #fff7ed; border: 1px solid #fed7aa; color: #c2410c; font-size: 0.68rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+    .sub-label { font-size: 0.75rem; font-weight: 700; color: #334155; margin-bottom: 6px; }
+    .row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .row-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tile { background: #fff; border: 1px solid #f6eee0; border-radius: 12px; padding: 9px 6px; text-align: center; cursor: pointer; font-size: 0.75rem; font-weight: 700; color: #1e293b; }
+    .tile.active { background: #ea580c; border-color: #ea580c; color: #fff; }
+    .tile-sub { font-size: 0.68rem; font-weight: 600; color: #64748b; margin-top: 2px; }
+    .tile.active .tile-sub { color: rgba(255,255,255,0.82); }
+    .dur-card { background: #fff; border: 1px solid #f6eee0; border-radius: 13px; padding: 10px 11px; text-align: left; cursor: pointer; }
+    .dur-card.active { background: #7c2d12; border-color: #7c2d12; color: #fff; }
+    .dur-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.82rem; }
+    .dur-price { color: #c2410c; font-weight: 900; }
+    .dur-card.active .dur-price { color: #f9ae10; }
+    .dur-sub { font-size: 0.68rem; color: #64748b; font-weight: 600; margin-top: 2px; }
+    .dur-card.active .dur-sub { color: rgba(255,255,255,0.75); }
+    .slot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .slot-btn { height: 38px; border-radius: 10px; border: 1px solid #f6eee0; background: #fff; font-size: 0.76rem; font-weight: 700; color: #1e293b; cursor: pointer; }
+    .slot-btn.active { background: #fff7ed; border: 1.5px solid #ea580c; color: #c2410c; }
+    .slot-btn.taken { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; text-decoration: line-through; cursor: not-allowed; }
+    .az-input { width: 100%; padding: 10px 11px; border: 1px solid #f6eee0; border-radius: 12px; background: #fffaf5; font-size: 0.8rem; color: #1e293b; outline: none; }
+    .az-input:focus { border-color: #ea580c; }
+    .field-lbl { font-size: 0.68rem; font-weight: 700; color: #64748b; margin-bottom: 4px; display: block; }
+    .pay-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #f6eee0; border-radius: 13px; background: #fff; cursor: pointer; }
+    .pay-card.active { background: #fff7ed; border: 1.5px solid #ea580c; }
+    .pay-card.disabled { opacity: 0.55; cursor: not-allowed; }
+    .sheet-foot { background: #fff; border-top: 1px solid #f6eee0; padding: 10px 14px 12px; display: flex; align-items: center; gap: 10px; }
   </style>
 </head>
 <body>
@@ -41,6 +83,10 @@
 
     <div class="content" id="screen"></div>
 
+    <div class="sheet-backdrop" id="bookBackdrop" onclick="if(event.target===this) closeBookSheet()">
+      <div class="sheet" id="bookSheet"></div>
+    </div>
+
     <div class="nav">
       <button class="active" onclick="openTab('home', this)"><span>🏠</span>Home</button>
       <button onclick="openTab('astro', this)"><span>🔮</span>Astrologers</button>
@@ -51,6 +97,172 @@
 
   <script>
     let selectedAmt = 200;
+    const walletBalance = 250;
+    const astrologers = [
+      { name: 'Acharya Radhika', spec: 'Vedic, Kundli, Marriage', exp: '9 yrs', rate: 21, online: true },
+      { name: 'Pt. Raghav Sharma', spec: 'Career, Vastu, Numerology', exp: '12 yrs', rate: 25, online: true },
+    ];
+    let bookingState = {
+      astro: astrologers[0],
+      mode: 'Chat',
+      duration: 15,
+      dayOffset: 0,
+      slot: '11 AM',
+      payment: 'wallet',
+      name: 'Aarav Verma',
+      phone: '9876543210',
+      dob: '1994-08-14',
+      tob: '10:30 AM',
+      pob: 'Jaipur'
+    };
+    const allSlots = ['11 AM', '12 PM', '1 PM', '2 PM', '3 PM', '4 PM', '5 PM'];
+    const bookedByDay = { 0: ['12 PM'], 1: ['3 PM'], 2: [] };
+    function shortDate(offset) {
+      const d = new Date(Date.now() + offset * 86400000);
+      const m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return d.getDate() + ' ' + m[d.getMonth()];
+    }
+    function dayTitle(offset) {
+      return offset === 0 ? 'Today' : (offset === 1 ? 'Tomorrow' : 'Day After');
+    }
+    function openBookSheet(idx, mode) {
+      bookingState.astro = astrologers[idx];
+      bookingState.mode = mode;
+      const taken = bookedByDay[bookingState.dayOffset] || [];
+      if (taken.includes(bookingState.slot)) {
+        bookingState.slot = allSlots.find(s => !taken.includes(s)) || allSlots[0];
+      }
+      const price = bookingState.duration === 45 ? 251 : 101;
+      bookingState.payment = walletBalance >= price ? 'wallet' : 'razorpay';
+      renderBookSheet();
+      document.getElementById('bookBackdrop').classList.add('open');
+    }
+    function closeBookSheet() {
+      document.getElementById('bookBackdrop').classList.remove('open');
+    }
+    function setDuration(mins) {
+      bookingState.duration = mins;
+      const price = mins === 45 ? 251 : 101;
+      if (walletBalance < price && bookingState.payment === 'wallet') bookingState.payment = 'razorpay';
+      renderBookSheet();
+    }
+    function setDay(offset) {
+      bookingState.dayOffset = offset;
+      const taken = bookedByDay[offset] || [];
+      if (taken.includes(bookingState.slot)) {
+        bookingState.slot = allSlots.find(s => !taken.includes(s)) || null;
+      }
+      renderBookSheet();
+    }
+    function renderBookSheet() {
+      const b = bookingState;
+      const price = b.duration === 45 ? 251 : 101;
+      const canWallet = walletBalance >= price;
+      const taken = bookedByDay[b.dayOffset] || [];
+      document.getElementById('bookSheet').innerHTML = `
+        <div class="sheet-head">
+          <div class="sheet-handle"></div>
+          <div class="sheet-head-row">
+            <div class="sheet-avatar">🧘</div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:0.98rem; font-weight:800; color:#1e293b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Book with ${b.astro.name}</div>
+              <div style="font-size:0.74rem; font-weight:600; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.astro.spec} • ₹${b.astro.rate}/min</div>
+            </div>
+            <button class="sheet-close" onclick="closeBookSheet()" title="Close">✕</button>
+          </div>
+        </div>
+        <div class="sheet-body">
+          <div class="sec-card">
+            <div class="sec-title-row"><div class="sec-num">1</div><div class="sec-title">Consultation Mode &amp; Duration</div></div>
+            <div class="sub-label">Choose Mode</div>
+            <div class="row-3" style="margin-bottom:12px;">
+              ${[['Chat','💬'],['Audio Call','📞'],['Video Call','🎥']].map(([m,ic]) => `
+                <button class="tile ${b.mode===m?'active':''}" onclick="bookingState.mode='${m}';renderBookSheet()">
+                  <div style="font-size:0.95rem;">${ic}</div>
+                  <div style="margin-top:2px;">${m}</div>
+                </button>`).join('')}
+            </div>
+            <div class="sub-label">Select Duration &amp; Fee</div>
+            <div class="row-2">
+              <button class="dur-card ${b.duration===15?'active':''}" onclick="setDuration(15)">
+                <div class="dur-top"><span>15 Mins</span><span class="dur-price">₹101</span></div>
+                <div class="dur-sub">Quick Clarity</div>
+              </button>
+              <button class="dur-card ${b.duration===45?'active':''}" onclick="setDuration(45)">
+                <div class="dur-top"><span>45 Mins</span><span class="dur-price">₹251</span></div>
+                <div class="dur-sub">Detailed Kundli</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="sec-card">
+            <div class="sec-title-row">
+              <div class="sec-num">2</div>
+              <div class="sec-title">Date &amp; Time Slot</div>
+              ${b.slot ? `<span class="sec-badge">${dayTitle(b.dayOffset)} • ${b.slot}</span>` : ''}
+            </div>
+            <div class="row-3">
+              ${[0,1,2].map(off => `
+                <button class="tile ${b.dayOffset===off?'active':''}" onclick="setDay(${off})">
+                  <div>${dayTitle(off)}</div>
+                  <div class="tile-sub">${shortDate(off)}</div>
+                </button>`).join('')}
+            </div>
+            <div class="slot-grid">
+              ${allSlots.map(s => {
+                const isTaken = taken.includes(s);
+                const isAct = b.slot === s && !isTaken;
+                return `<button class="slot-btn ${isTaken?'taken':(isAct?'active':'')}" ${isTaken?'disabled':''} onclick="bookingState.slot='${s}';renderBookSheet()">${s}</button>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="sec-card">
+            <div class="sec-title-row" style="margin-bottom:4px;"><div class="sec-num">3</div><div class="sec-title">Devotee &amp; Birth Details</div></div>
+            <div style="font-size:0.7rem; color:#64748b; margin:0 0 10px 30px;">Shared with Acharya to prepare your Kundli</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div><span class="field-lbl">Devotee Name</span><input class="az-input" value="${b.name}" oninput="bookingState.name=this.value"></div>
+              <div><span class="field-lbl">Mobile Number</span><input class="az-input" value="${b.phone}" oninput="bookingState.phone=this.value"></div>
+              <div class="row-2">
+                <div><span class="field-lbl">Date of Birth</span><input class="az-input" placeholder="YYYY-MM-DD" value="${b.dob}" oninput="bookingState.dob=this.value"></div>
+                <div><span class="field-lbl">Birth Time</span><input class="az-input" placeholder="e.g. 10:30 AM" value="${b.tob}" oninput="bookingState.tob=this.value"></div>
+              </div>
+              <div><span class="field-lbl">Birth Place (City)</span><input class="az-input" value="${b.pob}" oninput="bookingState.pob=this.value"></div>
+            </div>
+          </div>
+
+          <div class="sec-card">
+            <div class="sec-title-row"><div class="sec-num">4</div><div class="sec-title">Payment Method</div></div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div class="pay-card ${b.payment==='wallet'?'active':''} ${!canWallet?'disabled':''}" onclick="${canWallet ? "bookingState.payment='wallet';renderBookSheet()" : ''}">
+                <span>👛</span>
+                <div style="flex:1;">
+                  <div style="font-size:0.8rem; font-weight:700; color:#1e293b;">AstroZiva Wallet (₹${walletBalance})</div>
+                  <div style="font-size:0.69rem; font-weight:600; color:${canWallet?'#16a34a':'#64748b'};">${canWallet ? 'Instant 1-tap confirmation' : 'Needs ₹'+price+' (use online payment below)'}</div>
+                </div>
+                <span style="color:#ea580c; font-weight:800;">${b.payment==='wallet'?'●':'○'}</span>
+              </div>
+              <div class="pay-card ${b.payment==='razorpay'?'active':''}" onclick="bookingState.payment='razorpay';renderBookSheet()">
+                <span>💳</span>
+                <div style="flex:1;">
+                  <div style="font-size:0.8rem; font-weight:700; color:#1e293b;">Pay ₹${price} Online</div>
+                  <div style="font-size:0.69rem; font-weight:600; color:#16a34a;">UPI / Card / NetBanking • Razorpay Secure</div>
+                </div>
+                <span style="color:#ea580c; font-weight:800;">${b.payment==='razorpay'?'●':'○'}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="sheet-foot">
+          <div style="flex:4; min-width:0;">
+            <div style="font-size:0.68rem; font-weight:700; color:#64748b; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${b.mode} • ${b.duration} mins</div>
+            <div style="font-size:1.15rem; font-weight:900; color:#1e293b; line-height:1.1;">₹${price}</div>
+            <div style="font-size:0.68rem; font-weight:700; color:#ea580c;">${dayTitle(b.dayOffset)} • ${b.slot || 'Pick a slot'}</div>
+          </div>
+          <button class="btn-saffron" style="flex:6; padding:12px 10px;" onclick="closeBookSheet(); showPush('✅ Confirmed: ${b.mode} with ${b.astro.name} (${dayTitle(b.dayOffset)} ${b.slot})')">🔒 Confirm &amp; Pay ₹${price} →</button>
+        </div>
+      `;
+    }
     fetch('/pujas/api/v1/health').then(r => r.json()).then(d => {
       if (d && d.database === 'connected') {
         showPush('🟢 Live MySQL & API Connected (' + d.service + ')');
@@ -61,6 +273,21 @@
       t.textContent = msg;
       t.style.display = 'block';
       setTimeout(() => t.style.display = 'none', 3200);
+    }
+    function renderAstroCard(a, idx) {
+      return `
+        <div class="card" style="text-align:left; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong>${a.name}</strong>
+            <span style="color:#16a34a; font-size:0.74rem; font-weight:700; background:#dcfce7; padding:2px 8px; border-radius:999px;">● Online</span>
+          </div>
+          <div style="font-size:0.78rem; color:#64748b; margin:4px 0 2px;">${a.spec}</div>
+          <div style="font-size:0.74rem; font-weight:700; color:#ea580c;">★ 4.9 • ${a.exp} • ₹${a.rate}/min</div>
+          <div class="astro-actions">
+            <button class="btn-outline" onclick="openBookSheet(${idx}, 'Chat')">Chat</button>
+            <button class="btn-saffron" onclick="openBookSheet(${idx}, 'Audio Call')">Call</button>
+          </div>
+        </div>`;
     }
     function openTab(tab, btn) {
       if (btn) {
@@ -98,18 +325,9 @@
             <span style="font-weight:800; font-size:0.98rem;">Top Online Astrologers</span>
             <span style="color:#ea580c; font-size:0.8rem; font-weight:700; cursor:pointer;" onclick="openTab('astro')">View All</span>
           </div>
-          <div class="card" style="text-align:left; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between;"><strong>Acharya Radhika</strong><span style="color:#16a34a; font-size:0.76rem; font-weight:700;">● Online</span></div>
-            <div style="font-size:0.8rem; color:#64748b; margin:3px 0 8px;">Vedic, Kundli, Marriage • 9 yrs • ₹21/min</div>
-            <button class="btn" style="padding:8px; font-size:0.84rem;" onclick="showPush('Connecting chat with Acharya Radhika...')">Chat Now</button>
-          </div>
-          <div class="card" style="text-align:left; margin-bottom:18px;">
-            <div style="display:flex; justify-content:space-between;"><strong>Pt. Raghav Sharma</strong><span style="color:#16a34a; font-size:0.76rem; font-weight:700;">● Online</span></div>
-            <div style="font-size:0.8rem; color:#64748b; margin:3px 0 8px;">Career, Vastu, Numerology • 12 yrs • ₹25/min</div>
-            <button class="btn" style="padding:8px; font-size:0.84rem;" onclick="showPush('Initiating call with Pt. Raghav Sharma...')">Call Now</button>
-          </div>
+          ${astrologers.map((a, idx) => renderAstroCard(a, idx)).join('')}
 
-          <div style="font-weight:800; margin-bottom:10px; font-size:0.98rem;">Free Astrology Calculators</div>
+          <div style="font-weight:800; margin:16px 0 10px; font-size:0.98rem;">Free Astrology Calculators</div>
           <div class="grid" style="margin-bottom:14px;">
             ${['🪐 Sade Sati', '🌙 Moon Sign', '⭐ Nakshatra', '🔢 Numerology', '👶 Baby Name', '💘 Love / FLAMES'].map(t =>
               `<div class="card" style="padding:10px;" onclick="openTab('kundli')"><div style="font-weight:700; font-size:0.8rem;">${t}</div></div>`
@@ -117,17 +335,7 @@
           </div>`;
       } else if (tab === 'astro') {
         title.textContent = 'Verified Astrologers';
-        s.innerHTML = `
-          <div class="card" style="text-align:left; margin-bottom:12px;">
-            <div style="font-weight:800;">Acharya Radhika <span style="color:#16a34a; font-size:0.78rem;">● Online</span></div>
-            <div style="font-size:0.82rem; color:#64748b; margin:4px 0 10px;">Vedic, Kundli, Marriage • ₹21/min</div>
-            <button class="btn" onclick="showPush('Connecting live chat with Acharya Radhika...')">Chat Now</button>
-          </div>
-          <div class="card" style="text-align:left;">
-            <div style="font-weight:800;">Pt. Raghav Sharma <span style="color:#16a34a; font-size:0.78rem;">● Online</span></div>
-            <div style="font-size:0.82rem; color:#64748b; margin:4px 0 10px;">Career, Vastu, Numerology • ₹25/min</div>
-            <button class="btn" onclick="showPush('Initiating call with Pt. Raghav Sharma...')">Call Now</button>
-          </div>`;
+        s.innerHTML = astrologers.map((a, idx) => renderAstroCard(a, idx)).join('');
       } else if (tab === 'kundli') {
         title.textContent = 'Free Kundli & Calculators';
         s.innerHTML = `

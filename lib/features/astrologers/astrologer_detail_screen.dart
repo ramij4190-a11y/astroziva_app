@@ -132,41 +132,106 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('Select Consultation Slot', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                          Row(
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Select Consultation Slot',
+                                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
+                                ),
+                              ),
+                              if (_selectedSlot != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: AzColors.surfaceWarm,
+                                    borderRadius: BorderRadius.circular(999),
+                                    border: Border.all(color: AzColors.borderAccent),
+                                  ),
+                                  child: Text(
+                                    '$_selectedDay • $_selectedSlot',
+                                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AzColors.saffronDeep),
+                                  ),
+                                ),
+                            ],
+                          ),
                           const SizedBox(height: 10),
                           Row(
-                            children: ['Today', 'Tomorrow'].map((d) {
+                            children: ['Today', 'Tomorrow'].asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final d = entry.value;
                               final active = _selectedDay == d;
-                              return Padding(
-                                padding: const EdgeInsets.only(right: 8),
-                                child: ChoiceChip(
-                                  label: Text(d, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: active ? Colors.white : AzColors.textPrimary)),
-                                  selected: active,
-                                  selectedColor: AzColors.royalPlum,
-                                  onSelected: (_) => setState(() => _selectedDay = d),
+                              return Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(right: idx == 0 ? 8 : 0),
+                                  child: GestureDetector(
+                                    onTap: () => setState(() => _selectedDay = d),
+                                    child: Container(
+                                      alignment: Alignment.center,
+                                      padding: const EdgeInsets.symmetric(vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: active ? AzColors.royalPlum : Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: active ? AzColors.royalPlum : AzColors.borderLight,
+                                          width: active ? 1.5 : 1,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        d,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12.5,
+                                          color: active ? Colors.white : AzColors.textPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               );
                             }).toList(),
                           ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: slots.map((s) {
+                          const SizedBox(height: 10),
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: slots.length,
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              mainAxisSpacing: 8,
+                              crossAxisSpacing: 8,
+                              mainAxisExtent: 40,
+                            ),
+                            itemBuilder: (_, idx) {
+                              final s = slots[idx];
                               final active = _selectedSlot == s;
                               return GestureDetector(
                                 onTap: () => setState(() => _selectedSlot = s),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
                                   decoration: BoxDecoration(
-                                    color: active ? const Color(0xFFFFF7ED) : const Color(0xFFFFFAF5),
+                                    color: active ? AzColors.surfaceWarm : Colors.white,
                                     borderRadius: BorderRadius.circular(10),
-                                    border: Border.all(color: active ? AzColors.saffron : AzColors.borderLight, width: active ? 1.5 : 1),
+                                    border: Border.all(
+                                      color: active ? AzColors.saffron : AzColors.borderLight,
+                                      width: active ? 1.5 : 1,
+                                    ),
                                   ),
-                                  child: Text(s, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: active ? AzColors.saffron : AzColors.textPrimary)),
+                                  child: Text(
+                                    s,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w700,
+                                      color: active ? AzColors.saffronDeep : AzColors.textPrimary,
+                                    ),
+                                  ),
                                 ),
                               );
-                            }).toList(),
+                            },
                           ),
                         ],
                       ),
@@ -243,13 +308,20 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                             initialDateLabel: _selectedDay,
                             initialSlot: _selectedSlot,
                           ),
-                          icon: const Icon(Icons.chat_bubble_outline, size: 18),
-                          label: Text('Chat ₹$rate/min'),
+                          icon: const Icon(Icons.chat_bubble_outline, size: 17),
+                          label: Text(
+                            'Chat ₹$rate/min',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                          ),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AzColors.saffron,
                             side: const BorderSide(color: AzColors.saffron, width: 1.5),
                             shape: const StadiumBorder(),
-                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+                            minimumSize: const Size(0, 44),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                         ),
                       ),

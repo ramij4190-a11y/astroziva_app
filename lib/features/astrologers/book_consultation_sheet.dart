@@ -112,7 +112,9 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
       if (res.data is Map && res.data['booked_slots'] is List && mounted) {
         setState(() {
           _bookedSlots = (res.data['booked_slots'] as List).map((e) => e.toString()).toList();
-          if (_bookedSlots.contains(_slot)) {
+          if (_bookedSlots.contains('FULL_DAY')) {
+            _slot = null;
+          } else if (_slot == null || _bookedSlots.contains(_slot)) {
             final free = _allSlots.where((s) => !_bookedSlots.contains(s)).toList();
             _slot = free.isNotEmpty ? free.first : null;
           }
@@ -246,164 +248,792 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
     );
   }
 
+  static const List<({String label, IconData icon})> _modes = [
+    (label: 'Chat', icon: Icons.chat_bubble_outline_rounded),
+    (label: 'Audio Call', icon: Icons.call_outlined),
+    (label: 'Video Call', icon: Icons.videocam_outlined),
+  ];
+
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  String _dayTitle(int offset) => switch (offset) {
+        0 => 'Today',
+        1 => 'Tomorrow',
+        _ => 'Day After',
+      };
+
+  String _shortDate(int offset) {
+    final d = DateTime.now().add(Duration(days: offset));
+    return '${d.day} ${_months[d.month - 1]}';
+  }
+
+  void _selectDay(int offset) {
+    if (_dayOffset == offset) return;
+    setState(() => _dayOffset = offset);
+    _fetchBookedSlots();
+  }
+
+  void _selectDuration(int mins) {
+    setState(() {
+      _duration = mins;
+      final price = mins == 45 ? AuthService.config.price45 : AuthService.config.price15;
+      final bal = AuthService.currentUser.value?.walletBalance ?? 0.0;
+      if (bal < price && _paymentMethod == 'wallet') {
+        _paymentMethod = 'razorpay';
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final price = _duration == 45 ? AuthService.config.price45 : AuthService.config.price15;
     final bal = AuthService.currentUser.value?.walletBalance ?? 0.0;
     final canWallet = bal >= price;
     final fullDayBlocked = _bookedSlots.contains('FULL_DAY');
+    final astroName = (widget.astrologer['name'] ?? 'Astrologer').toString();
+    final astroSpec = (widget.astrologer['specialty'] ?? widget.astrologer['designation'] ?? 'Vedic Astrology').toString();
+    final astroImg = (widget.astrologer['image'] ?? '').toString();
+    final rate = widget.astrologer['price_per_min'] ?? 15;
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.85,
-        maxChildSize: 0.94,
-        builder: (_, ctrl) => ListView(
-          controller: ctrl,
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+        initialChildSize: 0.88,
+        minChildSize: 0.60,
+        maxChildSize: 0.95,
+        builder: (_, ctrl) => Column(
           children: [
-            Text('Book with ${widget.astrologer['name']}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
-            const SizedBox(height: 12),
-            const Text('Consultation Mode', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              children: ['Chat', 'Audio Call', 'Video Call'].map((m) {
-                final active = _mode == m;
-                return ChoiceChip(
-                  label: Text(m, style: TextStyle(fontWeight: FontWeight.w700, color: active ? Colors.white : AzColors.textPrimary)),
-                  selected: active,
-                  selectedColor: AzColors.saffron,
-                  onSelected: (_) => setState(() => _mode = m),
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
-            const Text('Duration & Fee', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary)),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: ChoiceChip(
-                    label: Text('15 Mins • ₹${AuthService.config.price15}', style: TextStyle(fontWeight: FontWeight.w700, color: _duration == 15 ? Colors.white : AzColors.textPrimary)),
-                    selected: _duration == 15,
-                    selectedColor: AzColors.royalPlum,
-                    onSelected: (_) => setState(() => _duration = 15),
+            // Sticky Header with Astrologer Info & Close Button
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 10, 12),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                border: Border(bottom: BorderSide(color: AzColors.borderLight)),
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: AzColors.borderAccent,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: ChoiceChip(
-                    label: Text('45 Mins • ₹${AuthService.config.price45}', style: TextStyle(fontWeight: FontWeight.w700, color: _duration == 45 ? Colors.white : AzColors.textPrimary)),
-                    selected: _duration == 45,
-                    selectedColor: AzColors.royalPlum,
-                    onSelected: (_) => setState(() => _duration = 45),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const Text('Date & Time Slot', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  label: Text('Today', style: TextStyle(color: _dayOffset == 0 ? Colors.white : AzColors.textPrimary)),
-                  selected: _dayOffset == 0,
-                  selectedColor: AzColors.saffron,
-                  onSelected: (_) { setState(() => _dayOffset = 0); _fetchBookedSlots(); },
-                ),
-                ChoiceChip(
-                  label: Text('Tomorrow', style: TextStyle(color: _dayOffset == 1 ? Colors.white : AzColors.textPrimary)),
-                  selected: _dayOffset == 1,
-                  selectedColor: AzColors.saffron,
-                  onSelected: (_) { setState(() => _dayOffset = 1); _fetchBookedSlots(); },
-                ),
-                ChoiceChip(
-                  label: Text('Day After', style: TextStyle(color: _dayOffset == 2 ? Colors.white : AzColors.textPrimary)),
-                  selected: _dayOffset == 2,
-                  selectedColor: AzColors.saffron,
-                  onSelected: (_) { setState(() => _dayOffset = 2); _fetchBookedSlots(); },
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (fullDayBlocked)
-              const Text('All slots are booked for this day. Please choose Tomorrow.', style: TextStyle(color: Colors.redAccent, fontSize: 12))
-            else
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _allSlots.map((s) {
-                  final taken = _bookedSlots.contains(s);
-                  final active = _slot == s && !taken;
-                  return GestureDetector(
-                    onTap: taken ? null : () => setState(() => _slot = s),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: taken ? const Color(0xFFFFF7ED) : (active ? const Color(0xFFFFF7ED) : Colors.white),
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: active ? AzColors.saffron : AzColors.borderLight, width: active ? 1.5 : 1),
-                      ),
-                      child: Text(
-                        s,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          decoration: taken ? TextDecoration.lineThrough : null,
-                          color: taken ? AzColors.textMuted : (active ? AzColors.saffron : AzColors.textPrimary),
+                  Row(
+                    children: [
+                      ClipOval(
+                        child: Image.network(
+                          astroImg,
+                          width: 44,
+                          height: 44,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const CircleAvatar(
+                            radius: 22,
+                            backgroundColor: AzColors.surfaceWarm,
+                            child: Icon(Icons.person, color: AzColors.saffron, size: 22),
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }).toList(),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Book with $astroName',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 16.5,
+                                fontWeight: FontWeight.w800,
+                                color: AzColors.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '$astroSpec • ₹$rate/min',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AzColors.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const Icon(Icons.close_rounded, color: AzColors.textSecondary),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            const SizedBox(height: 14),
-            TextField(controller: _nameCtrl, decoration: azInputDecoration('Devotee Name', icon: Icons.person_outline)),
-            const SizedBox(height: 10),
-            TextField(controller: _phoneCtrl, keyboardType: TextInputType.phone, decoration: azInputDecoration('Mobile Number', icon: Icons.phone_android_rounded)),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: TextField(controller: _dobCtrl, decoration: azInputDecoration('DOB (YYYY-MM-DD)', icon: Icons.cake_outlined))),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _tobCtrl, decoration: azInputDecoration('Birth Time', icon: Icons.access_time_rounded))),
-              ],
             ),
-            const SizedBox(height: 10),
-            TextField(controller: _pobCtrl, decoration: azInputDecoration('Birth Place (City)', icon: Icons.location_on_outlined)),
-            const SizedBox(height: 14),
-            const Text('Payment Method', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary)),
-            const SizedBox(height: 6),
-            RadioListTile<String>(
-              contentPadding: EdgeInsets.zero,
-              value: 'wallet',
-              groupValue: _paymentMethod,
-              activeColor: AzColors.saffron,
-              title: Text('AstroZiva Wallet (Balance: ₹${bal.toStringAsFixed(0)})', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              subtitle: canWallet ? const Text('Instant 1-tap confirmation', style: TextStyle(fontSize: 11, color: AzColors.emerald)) : Text('Needs ₹$price (or pay online below)', style: const TextStyle(fontSize: 11, color: AzColors.textMuted)),
-              onChanged: canWallet ? (v) => setState(() => _paymentMethod = v!) : null,
+
+            // Scrollable Aligned Form Body
+            Expanded(
+              child: Container(
+                color: AzColors.bgCanvas,
+                child: ListView(
+                  controller: ctrl,
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+                  children: [
+                    // 1. Consultation Mode & Duration
+                    _SectionCard(
+                      step: '1',
+                      title: 'Consultation Mode & Duration',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Choose Mode',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: List.generate(_modes.length, (i) {
+                              final item = _modes[i];
+                              final active = _mode == item.label;
+                              return Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(right: i < _modes.length - 1 ? 8 : 0),
+                                  child: _SelectableTile(
+                                    active: active,
+                                    onTap: () => setState(() => _mode = item.label),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          item.icon,
+                                          size: 18,
+                                          color: active ? Colors.white : AzColors.saffron,
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          item.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: active ? Colors.white : AzColors.textPrimary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Select Duration & Fee',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _DurationCard(
+                                  minutes: 15,
+                                  price: AuthService.config.price15,
+                                  subtitle: 'Quick Clarity',
+                                  active: _duration == 15,
+                                  onTap: () => _selectDuration(15),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _DurationCard(
+                                  minutes: 45,
+                                  price: AuthService.config.price45,
+                                  subtitle: 'Detailed Kundli',
+                                  active: _duration == 45,
+                                  onTap: () => _selectDuration(45),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 2. Date & Time Slot
+                    _SectionCard(
+                      step: '2',
+                      title: 'Date & Time Slot',
+                      trailing: _slot != null && !fullDayBlocked
+                          ? Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AzColors.surfaceWarm,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(color: AzColors.borderAccent),
+                              ),
+                              child: Text(
+                                '${_dayTitle(_dayOffset)} • $_slot',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: AzColors.saffronDeep,
+                                ),
+                              ),
+                            )
+                          : null,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: List.generate(3, (offset) {
+                              final active = _dayOffset == offset;
+                              return Expanded(
+                                child: Padding(
+                                  padding: EdgeInsets.only(right: offset < 2 ? 8 : 0),
+                                  child: _SelectableTile(
+                                    active: active,
+                                    onTap: () => _selectDay(offset),
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          _dayTitle(offset),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w800,
+                                            color: active ? Colors.white : AzColors.textPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _shortDate(offset),
+                                          maxLines: 1,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: active ? Colors.white70 : AzColors.textMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            }),
+                          ),
+                          const SizedBox(height: 12),
+                          if (fullDayBlocked)
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEF2F2),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFFECACA)),
+                              ),
+                              child: const Row(
+                                children: [
+                                  Icon(Icons.event_busy_rounded, size: 18, color: Colors.redAccent),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'All slots are booked for this day. Please choose Tomorrow.',
+                                      style: TextStyle(color: Colors.redAccent, fontSize: 12, fontWeight: FontWeight.w600),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          else
+                            GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: _allSlots.length,
+                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                mainAxisSpacing: 8,
+                                crossAxisSpacing: 8,
+                                mainAxisExtent: 40,
+                              ),
+                              itemBuilder: (_, idx) {
+                                final s = _allSlots[idx];
+                                final taken = _bookedSlots.contains(s);
+                                final active = _slot == s && !taken;
+                                return GestureDetector(
+                                  onTap: taken ? null : () => setState(() => _slot = s),
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                                    decoration: BoxDecoration(
+                                      color: taken
+                                          ? const Color(0xFFF1F5F9)
+                                          : (active ? AzColors.surfaceWarm : Colors.white),
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: Border.all(
+                                        color: taken
+                                            ? const Color(0xFFE2E8F0)
+                                            : (active ? AzColors.saffron : AzColors.borderLight),
+                                        width: active ? 1.5 : 1,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      s,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        decoration: taken ? TextDecoration.lineThrough : null,
+                                        color: taken
+                                            ? AzColors.textMuted
+                                            : (active ? AzColors.saffronDeep : AzColors.textPrimary),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 3. Devotee & Birth Details
+                    _SectionCard(
+                      step: '3',
+                      title: 'Devotee & Birth Details',
+                      subtitle: 'Shared with Acharya to prepare your Kundli',
+                      child: Column(
+                        children: [
+                          TextField(
+                            controller: _nameCtrl,
+                            decoration: azInputDecoration('Devotee Name', icon: Icons.person_outline),
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _phoneCtrl,
+                            keyboardType: TextInputType.phone,
+                            decoration: azInputDecoration('Mobile Number', icon: Icons.phone_android_rounded),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _dobCtrl,
+                                  decoration: azInputDecoration(
+                                    'Date of Birth',
+                                    hint: 'YYYY-MM-DD',
+                                    icon: Icons.cake_outlined,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: TextField(
+                                  controller: _tobCtrl,
+                                  decoration: azInputDecoration(
+                                    'Birth Time',
+                                    hint: 'e.g. 10:30 AM',
+                                    icon: Icons.access_time_rounded,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _pobCtrl,
+                            decoration: azInputDecoration('Birth Place (City)', icon: Icons.location_on_outlined),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // 4. Payment Method
+                    _SectionCard(
+                      step: '4',
+                      title: 'Payment Method',
+                      child: Column(
+                        children: [
+                          _PaymentOptionTile(
+                            selected: _paymentMethod == 'wallet',
+                            enabled: canWallet,
+                            icon: Icons.account_balance_wallet_outlined,
+                            title: 'AstroZiva Wallet (₹${bal.toStringAsFixed(0)})',
+                            subtitle: canWallet
+                                ? 'Instant 1-tap confirmation'
+                                : 'Needs ₹$price (use online payment below)',
+                            onTap: canWallet ? () => setState(() => _paymentMethod = 'wallet') : null,
+                          ),
+                          const SizedBox(height: 8),
+                          _PaymentOptionTile(
+                            selected: _paymentMethod == 'razorpay',
+                            enabled: true,
+                            icon: Icons.payments_outlined,
+                            title: 'Pay ₹$price Online',
+                            subtitle: 'UPI / Card / NetBanking • Razorpay Secure',
+                            onTap: () => setState(() => _paymentMethod = 'razorpay'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            RadioListTile<String>(
-              contentPadding: EdgeInsets.zero,
-              value: 'razorpay',
-              groupValue: _paymentMethod,
-              activeColor: AzColors.saffron,
-              title: Text('Pay ₹$price Online (UPI / Card / NetBanking)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-              subtitle: const Text('In-app Razorpay Secure Checkout', style: TextStyle(fontSize: 11, color: AzColors.textSecondary)),
-              onChanged: (v) => setState(() => _paymentMethod = v!),
-            ),
-            const SizedBox(height: 12),
-            SaffronGlowButton(
-              icon: Icons.lock_rounded,
-              label: _submitting ? 'Processing...' : 'Confirm & Pay ₹$price  →',
-              onTap: _submitting ? () {} : _confirmAndPay,
-              padding: const EdgeInsets.symmetric(vertical: 14),
+
+            // Sticky Summary & Pay CTA Footer
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: const Border(top: BorderSide(color: AzColors.borderLight)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AzColors.saffron.withValues(alpha: 0.06),
+                    blurRadius: 12,
+                    offset: const Offset(0, -4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    Expanded(
+                      flex: 4,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$_mode • $_duration mins',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AzColors.textMuted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '₹$price',
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              color: AzColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            '${_dayTitle(_dayOffset)} • ${_slot ?? 'Pick a slot'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: AzColors.saffron,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 6,
+                      child: SaffronGlowButton(
+                        icon: Icons.lock_rounded,
+                        label: _submitting ? 'Processing...' : 'Confirm & Pay ₹$price →',
+                        fontSize: 12.5,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                        onTap: _submitting ? () {} : _confirmAndPay,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  final String step;
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final Widget child;
+
+  const _SectionCard({
+    required this.step,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GlassCard(
+      borderRadius: 18,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  color: AzColors.surfaceWarm,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  step,
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.saffronDeep),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
+                ),
+              ),
+              if (trailing != null) trailing!,
+            ],
+          ),
+          if (subtitle != null) ...[
+            const SizedBox(height: 3),
+            Padding(
+              padding: const EdgeInsets.only(left: 30),
+              child: Text(
+                subtitle!,
+                style: const TextStyle(fontSize: 11.5, color: AzColors.textMuted),
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+class _SelectableTile extends StatelessWidget {
+  final bool active;
+  final VoidCallback onTap;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  const _SelectableTile({
+    required this.active,
+    required this.onTap,
+    required this.padding,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Ink(
+          padding: padding,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            color: active ? AzColors.saffron : Colors.white,
+            border: Border.all(
+              color: active ? AzColors.saffron : AzColors.borderLight,
+              width: active ? 1.5 : 1,
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+class _DurationCard extends StatelessWidget {
+  final int minutes;
+  final int price;
+  final String subtitle;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _DurationCard({
+    required this.minutes,
+    required this.price,
+    required this.subtitle,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: active ? AzColors.royalPlum : Colors.white,
+            border: Border.all(
+              color: active ? AzColors.royalPlum : AzColors.borderLight,
+              width: active ? 1.5 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    '$minutes Mins',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: active ? Colors.white : AzColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    '₹$price',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      color: active ? AzColors.amberGold : AzColors.saffronDeep,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: active ? Colors.white70 : AzColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PaymentOptionTile extends StatelessWidget {
+  final bool selected;
+  final bool enabled;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  const _PaymentOptionTile({
+    required this.selected,
+    required this.enabled,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Opacity(
+      opacity: enabled ? 1.0 : 0.6,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: enabled ? onTap : null,
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: selected ? AzColors.surfaceWarm : Colors.white,
+              border: Border.all(
+                color: selected ? AzColors.saffron : AzColors.borderLight,
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: selected ? AzColors.saffronDeep : AzColors.textSecondary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AzColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: enabled && selected ? AzColors.emerald : AzColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  selected ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+                  size: 20,
+                  color: selected ? AzColors.saffron : AzColors.textMuted,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
