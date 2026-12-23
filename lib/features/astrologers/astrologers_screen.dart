@@ -170,8 +170,6 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                             fontSize: 11.5,
                                             fontWeight: FontWeight.w800,
                                             color: AzColors.saffron,
-                                            decoration: TextDecoration.underline,
-                                            decorationColor: AzColors.saffron,
                                           ),
                                         ),
                                       ),
