@@ -486,27 +486,17 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
             backgroundColor: Colors.transparent,
             appBar: buildAzHeader(
               showBack: true,
-              subtitle: '• ${astro['name'] ?? 'Astrologer'}',
+              subtitle: '• Astrologer Portal',
               actions: [
                 IconButton(
-                  tooltip: 'Payment Overview',
-                  icon: const Icon(Icons.payments_rounded, color: Color(0xFF4ADE80)),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => AstrologerEarningsScreen(
-                        stats: stats,
-                        dailyEarnings: dailyEarnings,
-                        transactions: txs,
-                        payouts: payouts,
-                        onRequestPayout: () => _openPayoutSheet(astro, stats),
-                      ),
-                    ),
-                  ),
+                  tooltip: 'Free Kundli',
+                  icon: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFDE047)),
+                  onPressed: _openCustomKundliSheet,
                 ),
-                IconButton(tooltip: 'Custom Kundli', icon: const Icon(Icons.auto_awesome_rounded, color: Color(0xFFFDE047)), onPressed: _openCustomKundliSheet),
-                IconButton(icon: const Icon(Icons.refresh, color: Colors.white), onPressed: _reload),
+                IconButton(tooltip: 'Refresh', icon: const Icon(Icons.refresh_rounded, color: Colors.white), onPressed: _reload),
                 IconButton(
-                  icon: const Icon(Icons.logout, color: Colors.white),
+                  tooltip: 'Sign Out',
+                  icon: const Icon(Icons.logout_rounded, color: Colors.white),
                   onPressed: () async {
                     await AstrologerService.logout();
                     if (context.mounted) {
@@ -520,148 +510,124 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                 ? const Center(child: CircularProgressIndicator())
                 : Column(
                     children: [
-                      // Online Status, Profile & Wallet Strip
+                      // Clean Unified Status & Earnings Header Card
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
                         child: GlassCard(
-                          borderRadius: 18,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          child: Row(
+                          borderRadius: 20,
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
                             children: [
-                              CircleAvatar(
-                                radius: 22,
-                                backgroundColor: const Color(0xFFFFF7ED),
-                                backgroundImage: (astro['image'] ?? '').toString().isNotEmpty
-                                    ? NetworkImage(astro['image'].toString())
-                                    : null,
-                                child: (astro['image'] ?? '').toString().isEmpty
-                                    ? const Icon(Icons.person_rounded, color: AzColors.saffron)
-                                    : null,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
+                              Row(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 24,
+                                    backgroundColor: AzColors.surfaceWarm,
+                                    backgroundImage: (astro['image'] ?? '').toString().isNotEmpty
+                                        ? NetworkImage(astro['image'].toString())
+                                        : null,
+                                    child: (astro['image'] ?? '').toString().isEmpty
+                                        ? const Icon(Icons.person_rounded, color: AzColors.saffron, size: 26)
+                                        : null,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Flexible(
-                                          child: Text(
-                                            'Wallet: ₹${stats['wallet_balance'] ?? 0}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.w900, color: AzColors.textPrimary),
-                                          ),
+                                        Text(
+                                          (astro['name'] ?? 'Astrologer').toString(),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: AzColors.textPrimary),
                                         ),
-                                        const SizedBox(width: 6),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                          decoration: BoxDecoration(color: const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)),
-                                          child: Text('${stats['commission_percentage'] ?? 50}% Share', style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AzColors.saffron)),
+                                        const SizedBox(height: 3),
+                                        Row(
+                                          children: [
+                                            Icon(
+                                              Icons.circle,
+                                              size: 9,
+                                              color: isOnline ? AzColors.emerald : AzColors.textMuted,
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              isOnline ? 'Online for Clients' : 'Offline • Tap to go Live',
+                                              style: TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: isOnline ? AzColors.emerald : AzColors.textSecondary,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ],
                                     ),
-                                    Text(
-                                      isOnline ? '● Online for Live Chat & Bookings' : '○ Currently Offline (Tap switch)',
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: isOnline ? AzColors.emerald : AzColors.textSecondary),
-                                    ),
-                                  ],
-                                ),
+                                  ),
+                                  Switch(
+                                    value: isOnline,
+                                    activeThumbColor: AzColors.emerald,
+                                    onChanged: _togglingOnline ? null : _toggleOnline,
+                                  ),
+                                ],
                               ),
-                              Switch(
-                                value: isOnline,
-                                activeThumbColor: AzColors.emerald,
-                                onChanged: _togglingOnline ? null : _toggleOnline,
+                              const SizedBox(height: 12),
+                              const Divider(height: 1, color: AzColors.borderLight),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  _kpiBox(
+                                    'Today',
+                                    '₹${stats['today_total'] ?? 0}',
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => AstrologerEarningsScreen(
+                                          stats: stats,
+                                          dailyEarnings: dailyEarnings,
+                                          transactions: txs,
+                                          payouts: payouts,
+                                          onRequestPayout: () => _openPayoutSheet(astro, stats),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  _kpiDivider(),
+                                  _kpiBox(
+                                    'Wallet',
+                                    '₹${stats['wallet_balance'] ?? 0}',
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => AstrologerEarningsScreen(
+                                          stats: stats,
+                                          dailyEarnings: dailyEarnings,
+                                          transactions: txs,
+                                          payouts: payouts,
+                                          onRequestPayout: () => _openPayoutSheet(astro, stats),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  _kpiDivider(),
+                                  _kpiBox(
+                                    'Lifetime',
+                                    '₹${stats['lifetime_earnings'] ?? 0}',
+                                    onTap: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => AstrologerEarningsScreen(
+                                          stats: stats,
+                                          dailyEarnings: dailyEarnings,
+                                          transactions: txs,
+                                          payouts: payouts,
+                                          onRequestPayout: () => _openPayoutSheet(astro, stats),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
                         ),
                       ),
-
-                      if (pendingQ > 0 || activeC > 0)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-                          child: Row(
-                            children: [
-                              if (activeC > 0)
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => _tab = 2),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFECFDF5),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: const Color(0xFFA7F3D0)),
-                                      ),
-                                      child: Text('💬 $activeC Active Chat ›', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.emerald)),
-                                    ),
-                                  ),
-                                ),
-                              if (activeC > 0 && pendingQ > 0) const SizedBox(width: 8),
-                              if (pendingQ > 0)
-                                Expanded(
-                                  child: GestureDetector(
-                                    onTap: () => setState(() => _tab = 1),
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFFFF7ED),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: const Color(0xFFFED7AA)),
-                                      ),
-                                      child: Text('❓ $pendingQ Pending Question ›', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.saffron)),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-
-                      // KPI Quick Grid (Tappable)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                        child: Row(
-                          children: [
-                            _kpiBox(
-                              'Today',
-                              '₹${stats['today_total'] ?? 0}',
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => AstrologerEarningsScreen(
-                                    stats: stats,
-                                    dailyEarnings: dailyEarnings,
-                                    transactions: txs,
-                                    payouts: payouts,
-                                    onRequestPayout: () => _openPayoutSheet(astro, stats),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _kpiBox(
-                              'Lifetime',
-                              '₹${stats['lifetime_earnings'] ?? 0}',
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => AstrologerEarningsScreen(
-                                    stats: stats,
-                                    dailyEarnings: dailyEarnings,
-                                    transactions: txs,
-                                    payouts: payouts,
-                                    onRequestPayout: () => _openPayoutSheet(astro, stats),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            _kpiBox('Pending Q', '$pendingQ', onTap: () => setState(() => _tab = 1)),
-                            const SizedBox(width: 8),
-                            _kpiBox('Chats', '$activeC', onTap: () => setState(() => _tab = 2)),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
 
                       // Tab Content
                       Expanded(
@@ -670,7 +636,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                           children: [
                             // Tab 0: Consultations
                             ListView(
-                              padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+                              padding: const EdgeInsets.fromLTRB(14, 2, 14, 24),
                               children: [
                                 GlassCard(
                                   borderRadius: 14,
@@ -679,9 +645,9 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                     onChanged: (v) => setState(() => _orderSearch = v.toLowerCase().trim()),
                                     decoration: const InputDecoration(
                                       border: InputBorder.none,
-                                      prefixIcon: Icon(Icons.search, color: AzColors.saffron, size: 20),
-                                      hintText: 'Search client name, order ID or mode...',
-                                      hintStyle: TextStyle(fontSize: 13, color: AzColors.textMuted),
+                                      prefixIcon: Icon(Icons.search_rounded, color: AzColors.saffron, size: 20),
+                                      hintText: 'Search client name, order ID or phone...',
+                                      hintStyle: TextStyle(fontSize: 13.5, color: AzColors.textMuted),
                                     ),
                                   ),
                                 ),
@@ -689,12 +655,26 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                 SingleChildScrollView(
                                   scrollDirection: Axis.horizontal,
                                   child: Row(
-                                    children: ['today', 'upcoming', 'completed', 'all'].map((f) {
+                                    children: const [
+                                      ('today', 'Today'),
+                                      ('upcoming', 'Upcoming'),
+                                      ('completed', 'Completed'),
+                                      ('all', 'All'),
+                                    ].map((item) {
+                                      final f = item.$1;
+                                      final label = item.$2;
                                       final act = _dateFilter == f;
                                       return Padding(
                                         padding: const EdgeInsets.only(right: 8),
                                         child: ChoiceChip(
-                                          label: Text(f.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: act ? Colors.white : AzColors.textPrimary)),
+                                          label: Text(
+                                            label,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w800,
+                                              color: act ? Colors.white : AzColors.textPrimary,
+                                            ),
+                                          ),
                                           selected: act,
                                           selectedColor: AzColors.saffron,
                                           onSelected: (_) => setState(() => _dateFilter = f),
@@ -705,7 +685,16 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 if (filteredOrders.isEmpty)
-                                  const Padding(padding: EdgeInsets.all(24), child: Center(child: Text('No consultations in this filter.')))
+                                  const GlassCard(
+                                    borderRadius: 18,
+                                    padding: EdgeInsets.all(24),
+                                    child: Center(
+                                      child: Text(
+                                        'No consultations in this filter.',
+                                        style: TextStyle(fontSize: 14, color: AzColors.textSecondary, fontWeight: FontWeight.w600),
+                                      ),
+                                    ),
+                                  )
                                 else
                                   ...filteredOrders.map((o) {
                                     final done = (o['consultation_status'] ?? '').toString().toUpperCase() == 'COMPLETED';
@@ -722,20 +711,48 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                               children: [
                                                 Expanded(
-                                                  child: Text('${o['first_name'] ?? 'Client'} (#${o['order_id'] ?? ''})', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                                                  child: Text(
+                                                    '${o['first_name'] ?? 'Client'} (#${o['order_id'] ?? ''})',
+                                                    maxLines: 1,
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: AzColors.textPrimary),
+                                                  ),
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                                  decoration: BoxDecoration(color: done ? const Color(0xFFDCFCE7) : const Color(0xFFFFF7ED), borderRadius: BorderRadius.circular(999)),
-                                                  child: Text(done ? 'COMPLETED' : 'SCHEDULED', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: done ? AzColors.emerald : AzColors.saffron)),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                                  decoration: BoxDecoration(
+                                                    color: done ? const Color(0xFFDCFCE7) : AzColors.surfaceWarm,
+                                                    borderRadius: BorderRadius.circular(999),
+                                                  ),
+                                                  child: Text(
+                                                    done ? 'Completed' : 'Scheduled',
+                                                    style: TextStyle(
+                                                      fontSize: 11.5,
+                                                      fontWeight: FontWeight.w800,
+                                                      color: done ? AzColors.emerald : AzColors.saffronDeep,
+                                                    ),
+                                                  ),
                                                 ),
                                               ],
                                             ),
-                                            const SizedBox(height: 4),
-                                            Text('${o['consultation_mode'] ?? 'Chat'} (${o['duration_minutes'] ?? 15}m) • ${o['preferred_date'] ?? ''} ${o['preferred_slot'] ?? ''}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AzColors.textPrimary)),
-                                            Text('DOB: ${o['dob'] ?? '-'} • TOB: ${o['tob'] ?? '-'} • POB: ${o['pob'] ?? '-'}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
-                                            Text('Phone: ${o['whatsapp'] ?? ''} • Paid: ₹${o['amount_paid'] ?? 0}', style: const TextStyle(fontSize: 11.5, color: AzColors.textSecondary)),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              '${o['consultation_mode'] ?? 'Chat'} (${o['duration_minutes'] ?? 15} min) • ${o['preferred_date'] ?? ''} ${o['preferred_slot'] ?? ''}',
+                                              style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: AzColors.textPrimary),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              'DOB: ${o['dob'] ?? '-'} • TOB: ${o['tob'] ?? '-'} • POB: ${o['pob'] ?? '-'}',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(fontSize: 12.5, color: AzColors.textSecondary),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Phone: ${o['whatsapp'] ?? ''} • Paid: ₹${o['amount_paid'] ?? 0}',
+                                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AzColors.textSecondary),
+                                            ),
                                             const SizedBox(height: 10),
                                             Row(
                                               children: [
@@ -1148,11 +1165,17 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
               type: BottomNavigationBarType.fixed,
               selectedItemColor: AzColors.saffron,
               onTap: (i) => setState(() => _tab = i),
-              items: const [
-                BottomNavigationBarItem(icon: Icon(Icons.event_note_rounded), label: 'Bookings'),
-                BottomNavigationBarItem(icon: Icon(Icons.help_outline_rounded), label: 'Questions'),
-                BottomNavigationBarItem(icon: Icon(Icons.chat_rounded), label: 'Live Chat'),
-                BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_rounded), label: 'Payouts'),
+              items: [
+                const BottomNavigationBarItem(icon: Icon(Icons.event_note_rounded), label: 'Bookings'),
+                BottomNavigationBarItem(
+                  icon: _badgedNavIcon(Icons.help_outline_rounded, pendingQ, AzColors.saffron),
+                  label: 'Questions',
+                ),
+                BottomNavigationBarItem(
+                  icon: _badgedNavIcon(Icons.chat_rounded, activeC, AzColors.emerald),
+                  label: 'Live Chat',
+                ),
+                const BottomNavigationBarItem(icon: Icon(Icons.account_balance_wallet_rounded), label: 'Payouts'),
               ],
             ),
           );
@@ -1161,18 +1184,46 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
     );
   }
 
+  Widget _badgedNavIcon(IconData icon, int count, Color color) {
+    if (count <= 0) return Icon(icon);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(icon),
+        Positioned(
+          right: -8,
+          top: -4,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(999)),
+            child: Text(
+              '$count',
+              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _kpiDivider() {
+    return Container(width: 1, height: 28, color: AzColors.borderLight);
+  }
+
   Widget _kpiBox(String label, String val, {VoidCallback? onTap}) {
     return Expanded(
-      child: GlassCard(
-        borderRadius: 14,
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
         onTap: onTap,
-        child: Column(
-          children: [
-            Text(val, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: AzColors.textPrimary)),
-            const SizedBox(height: 2),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: AzColors.textSecondary)),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+          child: Column(
+            children: [
+              Text(val, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16.5, color: AzColors.textPrimary)),
+              const SizedBox(height: 2),
+              Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AzColors.textSecondary)),
+            ],
+          ),
         ),
       ),
     );
