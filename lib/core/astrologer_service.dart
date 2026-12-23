@@ -161,6 +161,19 @@ class AstrologerService {
     );
   }
 
+  static Future<void> sendChatMedia(int sessionId, String filePath) async {
+    final form = FormData.fromMap({
+      'session_id': sessionId,
+      'media': await MultipartFile.fromFile(filePath),
+    });
+    await _dio.post(
+      '/astrologer_mobile.php',
+      queryParameters: {'action': 'chat_send_media'},
+      data: form,
+      options: await _authOptions(),
+    );
+  }
+
   static Future<Map<String, dynamic>> requestPayout({
     required double amount,
     required String panNumber,

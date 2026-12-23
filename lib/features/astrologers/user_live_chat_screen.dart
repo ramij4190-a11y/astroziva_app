@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
 import '../../core/glass_ui.dart';
 import '../auth/login_screen.dart';
@@ -116,6 +118,8 @@ class _UserLiveChatScreenState extends State<UserLiveChatScreen> {
   String _status = 'pending';
   bool _loading = true;
   bool _sending = false;
+  bool _uploadingImage = false;
+  final String _baseOrigin = ApiClient.baseUrl.replaceFirst('/api', '');
 
   @override
   void initState() {
@@ -182,6 +186,128 @@ class _UserLiveChatScreenState extends State<UserLiveChatScreen> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  String _resolveMediaUrl(String raw) {
+    final s = raw.trim();
+    if (s.startsWith('http://') || s.startsWith('https://')) return s;
+    final clean = s.startsWith('/') ? s : '/$s';
+    return '$_baseOrigin$clean';
+  }
+
+  void _openImageViewer(String url) {
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        backgroundColor: Colors.black,
+        insetPadding: const EdgeInsets.all(12),
+        child: Stack(
+          children: [
+            InteractiveViewer(child: Center(child: Image.network(url, fit: BoxFit.contain))),
+            Positioned(
+              right: 6,
+              top: 6,
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndSendImage() async {
+    if (_uploadingImage || _status == 'ended') return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded, color: AzColors.saffron),
+              title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w700)),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded, color: AzColors.saffron),
+              title: const Text('Take a Photo', style: TextStyle(fontWeight: FontWeight.w700)),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await ImagePicker().pickImage(source: source, imageQuality: 80, maxWidth: 1600);
+    if (picked == null || !mounted) return;
+    setState(() => _uploadingImage = true);
+    try {
+      final form = FormData.fromMap({
+        'session_id': widget.sessionId,
+        'media': await MultipartFile.fromFile(picked.path),
+      });
+      await ApiClient().client.post(
+        '/mobile_app.php',
+        queryParameters: {'action': 'user_chat_send_media'},
+        data: form,
+      );
+      await _load(silent: true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiClient.formatError(e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
+    }
+  }
+
+  Widget _buildMessageBody(String raw, bool isMe) {
+    final trimmed = raw.trim();
+    final textColor = isMe ? Colors.white : AzColors.textPrimary;
+    if (trimmed.startsWith('[media:') && trimmed.endsWith(']')) {
+      try {
+        final m = jsonDecode(trimmed.substring(7, trimmed.length - 1));
+        if (m is Map && (m['type'] ?? 'image') == 'image') {
+          final url = _resolveMediaUrl((m['url'] ?? '').toString());
+          final caption = (m['caption'] ?? '').toString().trim();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GestureDetector(
+                onTap: () => _openImageViewer(url),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(
+                    url,
+                    width: 210,
+                    height: 170,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Container(
+                      width: 210,
+                      height: 90,
+                      color: AzColors.surfaceWarm,
+                      child: const Center(child: Icon(Icons.broken_image_rounded, color: AzColors.saffron)),
+                    ),
+                  ),
+                ),
+              ),
+              if (caption.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(caption, style: TextStyle(fontSize: 13.5, color: textColor)),
+              ],
+            ],
+          );
+        }
+      } catch (_) {}
+    }
+    return Text(raw, style: TextStyle(fontSize: 14, color: textColor, height: 1.35));
   }
 
   Future<void> _endChat() async {
@@ -269,14 +395,7 @@ class _UserLiveChatScreenState extends State<UserLiveChatScreen> {
                                   borderRadius: BorderRadius.circular(16),
                                   border: isMe ? null : Border.all(color: AzColors.borderLight),
                                 ),
-                                child: Text(
-                                  (m['message'] ?? '').toString(),
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color: isMe ? Colors.white : AzColors.textPrimary,
-                                    height: 1.35,
-                                  ),
-                                ),
+                                child: _buildMessageBody((m['message'] ?? '').toString(), isMe),
                               ),
                             );
                           },
@@ -293,6 +412,13 @@ class _UserLiveChatScreenState extends State<UserLiveChatScreen> {
                   top: false,
                   child: Row(
                     children: [
+                      IconButton(
+                        tooltip: 'Send Photo',
+                        icon: _uploadingImage
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: AzColors.saffron, strokeWidth: 2))
+                            : const Icon(Icons.add_photo_alternate_rounded, color: AzColors.saffron, size: 24),
+                        onPressed: _uploadingImage ? null : _pickAndSendImage,
+                      ),
                       Expanded(
                         child: TextField(
                           controller: _msgCtrl,

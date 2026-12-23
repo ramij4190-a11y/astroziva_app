@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
 import '../../core/astrologer_service.dart';
 import '../../core/glass_ui.dart';
@@ -31,6 +32,7 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
   String _baseOrigin = ApiClient.baseUrl.replaceFirst('/api', '');
   bool _loading = true;
   bool _sending = false;
+  bool _uploadingImage = false;
 
   @override
   void initState() {
@@ -99,6 +101,48 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
       }
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _pickAndSendImage() async {
+    if (_uploadingImage) return;
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_rounded, color: AzColors.saffron),
+              title: const Text('Choose from Gallery', style: TextStyle(fontWeight: FontWeight.w700)),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt_rounded, color: AzColors.saffron),
+              title: const Text('Take a Photo', style: TextStyle(fontWeight: FontWeight.w700)),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null || !mounted) return;
+    final picked = await ImagePicker().pickImage(source: source, imageQuality: 80, maxWidth: 1600);
+    if (picked == null || !mounted) return;
+    setState(() => _uploadingImage = true);
+    try {
+      await AstrologerService.sendChatMedia(widget.sessionId, picked.path);
+      await _load(silent: true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(ApiClient.formatError(e))),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingImage = false);
     }
   }
 
@@ -393,6 +437,13 @@ class _AstrologerChatScreenState extends State<AstrologerChatScreen> {
                   top: false,
                   child: Row(
                     children: [
+                      IconButton(
+                        tooltip: 'Send Photo',
+                        icon: _uploadingImage
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: AzColors.saffron, strokeWidth: 2))
+                            : const Icon(Icons.add_photo_alternate_rounded, color: AzColors.saffron, size: 24),
+                        onPressed: _uploadingImage ? null : _pickAndSendImage,
+                      ),
                       Expanded(
                         child: TextField(
                           controller: _msgCtrl,
