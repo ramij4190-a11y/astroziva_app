@@ -60,11 +60,15 @@ class AstrologerService {
     } catch (_) {}
   }
 
-  static Future<Map<String, dynamic>> fetchDashboard() async {
+  static Future<Map<String, dynamic>> fetchDashboard({String? onlineDate}) async {
     try {
+      final params = <String, dynamic>{'action': 'dashboard'};
+      if (onlineDate != null && onlineDate.isNotEmpty) {
+        params['online_date'] = onlineDate;
+      }
       final res = await _dio.get(
         '/astrologer_mobile.php',
-        queryParameters: {'action': 'dashboard'},
+        queryParameters: params,
         options: await _authOptions(),
       );
       final data = res.data as Map<String, dynamic>;
@@ -78,6 +82,15 @@ class AstrologerService {
       }
       rethrow;
     }
+  }
+
+  static Future<Map<String, dynamic>> fetchOnlineTime(String date) async {
+    final res = await _dio.get(
+      '/astrologer_mobile.php',
+      queryParameters: {'action': 'online_time', 'date': date},
+      options: await _authOptions(),
+    );
+    return res.data as Map<String, dynamic>;
   }
 
   static Future<bool> toggleOnline(bool isOnline) async {

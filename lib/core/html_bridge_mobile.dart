@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -60,7 +61,16 @@ class _HtmlBridgeViewState extends State<HtmlBridgeView> {
               final handled = await widget.onExternalNavigation!(req.url);
               if (handled) return NavigationDecision.prevent;
             }
-            return NavigationDecision.navigate;
+            final uri = Uri.tryParse(req.url);
+            if (uri == null) return NavigationDecision.prevent;
+            final scheme = uri.scheme.toLowerCase();
+            if (scheme == 'https' || scheme == 'about' || scheme == 'data') {
+              return NavigationDecision.navigate;
+            }
+            if (kDebugMode && scheme == 'http' && (uri.host == 'localhost' || uri.host == '127.0.0.1')) {
+              return NavigationDecision.navigate;
+            }
+            return NavigationDecision.prevent;
           },
         ),
       );

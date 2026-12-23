@@ -35,7 +35,14 @@ class AppUpdater {
       final notes = (d['release_notes'] ?? 'New improvements and bug fixes.').toString();
       final force = d['force_update'] == true;
 
-      if (latestBuild > currentBuild && apkUrl.startsWith('https://')) {
+      final parsedApk = Uri.tryParse(apkUrl);
+      final host = (parsedApk?.host ?? '').toLowerCase();
+      final trustedHost = host == 'github.com' ||
+          host.endsWith('.githubusercontent.com') ||
+          host == 'astroziva.com' ||
+          host.endsWith('.astroziva.com');
+
+      if (latestBuild > currentBuild && parsedApk != null && parsedApk.scheme.toLowerCase() == 'https' && trustedHost) {
         if (!context.mounted) return;
         await _showUpdateDialog(
           context,

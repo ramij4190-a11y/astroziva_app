@@ -3,6 +3,7 @@ import '../../core/app_data.dart';
 import '../../core/glass_ui.dart';
 import 'astrologer_detail_screen.dart';
 import 'book_consultation_sheet.dart';
+import 'user_live_chat_screen.dart';
 
 class AstrologersScreen extends StatefulWidget {
   final AppWorld? activeWorld;
@@ -26,6 +27,10 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   }
 
   void _openConsultSheet(Map<String, dynamic> a, String mode) {
+    if (mode == 'Chat' && a['is_online'] == true) {
+      startInstantLiveChat(context, a);
+      return;
+    }
     showBookConsultationSheet(context, a, initialMode: mode == 'Call' ? 'Audio Call' : 'Chat');
   }
 

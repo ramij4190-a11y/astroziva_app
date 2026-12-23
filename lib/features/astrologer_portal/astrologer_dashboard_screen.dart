@@ -23,6 +23,9 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
   String _chatDateFilter = 'all'; // 'all' | 'today' | '7d' | 'YYYY-MM-DD'
   String _chatSearch = '';
   bool _togglingOnline = false;
+  String? _selectedOnlineDate;
+  Map<String, dynamic>? _customOnlineData;
+  bool _loadingOnlineDate = false;
 
   @override
   void initState() {
@@ -34,6 +37,37 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
     setState(() {
       _future = AstrologerService.fetchDashboard();
     });
+  }
+
+  Future<void> _pickOnlineDate() async {
+    final now = DateTime.now();
+    final initial = _selectedOnlineDate != null ? (DateTime.tryParse(_selectedOnlineDate!) ?? now) : now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isAfter(now) ? now : initial,
+      firstDate: DateTime(2025, 1, 1),
+      lastDate: now,
+    );
+    if (picked == null || !mounted) return;
+    final dateStr = '${picked.year.toString().padLeft(4, '0')}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}';
+    setState(() {
+      _selectedOnlineDate = dateStr;
+      _loadingOnlineDate = true;
+    });
+    try {
+      final res = await AstrologerService.fetchOnlineTime(dateStr);
+      if (!mounted) return;
+      setState(() {
+        _customOnlineData = res;
+        _loadingOnlineDate = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingOnlineDate = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ApiClient.formatError(e))),
+      );
+    }
   }
 
   Future<void> _toggleOnline(bool val) async {
@@ -440,6 +474,7 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
           final data = snap.data ?? {};
           final astro = (data['astrologer'] as Map<String, dynamic>?) ?? AstrologerService.currentAstro.value ?? {};
           final stats = (data['stats'] as Map<String, dynamic>?) ?? {};
+          final onlineTracking = (data['online_tracking'] as Map<String, dynamic>?) ?? {};
           final orders = (data['orders'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
           final questions = (data['questions'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
           final chats = (data['chats'] as List?)?.whereType<Map<String, dynamic>>().toList() ?? [];
@@ -619,6 +654,52 @@ class _AstrologerDashboardScreenState extends State<AstrologerDashboardScreen> {
                                           payouts: payouts,
                                           onRequestPayout: () => _openPayoutSheet(astro, stats),
                                         ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              const Divider(height: 1, color: AzColors.borderLight),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      'Today: ${onlineTracking['today_formatted'] ?? '0m'}',
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.textPrimary),
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      'Yesterday: ${onlineTracking['yesterday_formatted'] ?? '0m'}',
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AzColors.textSecondary),
+                                    ),
+                                  ),
+                                  InkWell(
+                                    onTap: _loadingOnlineDate ? null : _pickOnlineDate,
+                                    borderRadius: BorderRadius.circular(999),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        color: AzColors.surfaceWarm,
+                                        borderRadius: BorderRadius.circular(999),
+                                        border: Border.all(color: AzColors.borderAccent),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.calendar_today_rounded, size: 12, color: AzColors.saffronDeep),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            _loadingOnlineDate
+                                                ? '...'
+                                                : (_customOnlineData != null
+                                                    ? '${_customOnlineData!['date'].toString().substring(5)}: ${_customOnlineData!['online_formatted'] ?? '0m'}'
+                                                    : 'Any Date'),
+                                            style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: AzColors.saffronDeep),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),

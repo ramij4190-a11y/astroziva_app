@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_data.dart';
 import '../../core/glass_ui.dart';
 import 'book_consultation_sheet.dart';
+import 'user_live_chat_screen.dart';
 
 class AstrologerDetailScreen extends StatefulWidget {
   final int astrologerId;
@@ -383,23 +384,29 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: () => showBookConsultationSheet(
-                            context,
-                            a,
-                            initialMode: 'Chat',
-                            initialDateLabel: _selectedSlot == null ? 'Tomorrow' : _selectedDay,
-                            initialSlot: _selectedSlot ?? (slots.isNotEmpty ? slots.first : null),
-                          ),
-                          icon: const Icon(Icons.chat_bubble_outline, size: 17),
+                          onPressed: () {
+                            if (online) {
+                              startInstantLiveChat(context, a);
+                            } else {
+                              showBookConsultationSheet(
+                                context,
+                                a,
+                                initialMode: 'Chat',
+                                initialDateLabel: _selectedSlot == null ? 'Tomorrow' : _selectedDay,
+                                initialSlot: _selectedSlot ?? (slots.isNotEmpty ? slots.first : null),
+                              );
+                            }
+                          },
+                          icon: Icon(online ? Icons.chat_rounded : Icons.chat_bubble_outline, size: 17),
                           label: Text(
-                            'Chat ₹$rate/min',
+                            online ? 'Live Chat ₹$rate/m' : 'Chat ₹$rate/min',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                           ),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AzColors.saffron,
-                            side: const BorderSide(color: AzColors.saffron, width: 1.5),
+                            foregroundColor: online ? AzColors.emerald : AzColors.saffron,
+                            side: BorderSide(color: online ? AzColors.emerald : AzColors.saffron, width: 1.5),
                             shape: const StadiumBorder(),
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
                             minimumSize: const Size(0, 44),
