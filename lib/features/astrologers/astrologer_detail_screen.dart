@@ -382,35 +382,38 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                   top: false,
                   child: Row(
                     children: [
-                      if (online) ...[
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => startInstantLiveChat(context, a),
-                            icon: const Icon(Icons.chat_rounded, size: 17),
-                            label: Text(
-                              'Live Chat ₹$rate/m',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: online ? () => startInstantLiveChat(context, a) : null,
+                          icon: const Icon(Icons.chat_rounded, size: 17),
+                          label: Text(
+                            'Live Chat ₹$rate/m',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AzColors.emerald,
+                            disabledForegroundColor: AzColors.textMuted,
+                            backgroundColor: online ? null : const Color(0xFFF1F5F9),
+                            side: BorderSide(
+                              color: online ? AzColors.emerald : const Color(0xFFE2E8F0),
+                              width: 1.5,
                             ),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AzColors.emerald,
-                              side: const BorderSide(color: AzColors.emerald, width: 1.5),
-                              shape: const StadiumBorder(),
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-                              minimumSize: const Size(0, 44),
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            ),
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+                            minimumSize: const Size(0, 44),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                      ],
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: SaffronGlowButton(
                           icon: Icons.event_available_rounded,
                           label: _selectedSlot != null
                               ? 'Book ($_selectedDay $_selectedSlot)'
-                              : (online ? 'Book Call Slot' : 'Book Consultation'),
+                              : 'Book Call Slot',
                           fontSize: 12.5,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           onTap: () => showBookConsultationSheet(

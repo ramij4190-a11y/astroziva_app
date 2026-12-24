@@ -193,26 +193,31 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [
-                                      if (online) ...[
-                                        Expanded(
-                                          child: OutlinedButton(
-                                            onPressed: () => _openConsultSheet(a, 'Chat'),
-                                            style: OutlinedButton.styleFrom(
-                                              foregroundColor: AzColors.emerald,
-                                              side: const BorderSide(color: AzColors.emerald),
-                                              shape: const StadiumBorder(),
-                                              padding: const EdgeInsets.symmetric(vertical: 9),
-                                              minimumSize: const Size(0, 36),
-                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                                            ),
-                                            child: const Text('Live Chat', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: online ? () => _openConsultSheet(a, 'Chat') : null,
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: AzColors.emerald,
+                                            disabledForegroundColor: AzColors.textMuted,
+                                            backgroundColor: online ? null : const Color(0xFFF1F5F9),
+                                            side: BorderSide(color: online ? AzColors.emerald : const Color(0xFFE2E8F0)),
+                                            shape: const StadiumBorder(),
+                                            padding: const EdgeInsets.symmetric(vertical: 9),
+                                            minimumSize: const Size(0, 36),
+                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          ),
+                                          child: const Text(
+                                            'Live Chat',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
                                           ),
                                         ),
-                                        const SizedBox(width: 8),
-                                      ],
+                                      ),
+                                      const SizedBox(width: 8),
                                       Expanded(
                                         child: SaffronGlowButton(
-                                          label: online ? 'Book Call' : 'Book Consultation',
+                                          label: 'Book Call',
                                           fontSize: 12.5,
                                           padding: const EdgeInsets.symmetric(vertical: 9),
                                           onTap: () => _openConsultSheet(a, 'Call'),
