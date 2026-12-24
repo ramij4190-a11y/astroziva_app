@@ -8,7 +8,7 @@ import '../wallet/razorpay_checkout_screen.dart';
 Future<void> showBookConsultationSheet(
   BuildContext context,
   Map<String, dynamic> astrologer, {
-  String initialMode = 'Chat',
+  String initialMode = 'Audio Call',
   String? initialDateLabel,
   String? initialSlot,
 }) async {
@@ -71,7 +71,7 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
   @override
   void initState() {
     super.initState();
-    _mode = widget.initialMode;
+    _mode = (widget.initialMode == 'Video Call') ? 'Video Call' : 'Audio Call';
     final slots = _allSlots;
     final requestedDayOffset = widget.initialDateLabel == 'Tomorrow' ? 1 : 0;
     final todayFree = slots.where((s) => !isConsultationSlotPast(s, 0)).toList();
@@ -261,7 +261,6 @@ class _BookConsultationSheetState extends State<_BookConsultationSheet> {
   }
 
   static const List<({String label, IconData icon})> _modes = [
-    (label: 'Chat', icon: Icons.chat_bubble_outline_rounded),
     (label: 'Audio Call', icon: Icons.call_outlined),
     (label: 'Video Call', icon: Icons.videocam_outlined),
   ];

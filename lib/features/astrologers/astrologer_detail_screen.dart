@@ -382,43 +382,35 @@ class _AstrologerDetailScreenState extends State<AstrologerDetailScreen> {
                   top: false,
                   child: Row(
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            if (online) {
-                              startInstantLiveChat(context, a);
-                            } else {
-                              showBookConsultationSheet(
-                                context,
-                                a,
-                                initialMode: 'Chat',
-                                initialDateLabel: _selectedSlot == null ? 'Tomorrow' : _selectedDay,
-                                initialSlot: _selectedSlot ?? (slots.isNotEmpty ? slots.first : null),
-                              );
-                            }
-                          },
-                          icon: Icon(online ? Icons.chat_rounded : Icons.chat_bubble_outline, size: 17),
-                          label: Text(
-                            online ? 'Live Chat ₹$rate/m' : 'Chat ₹$rate/min',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: online ? AzColors.emerald : AzColors.saffron,
-                            side: BorderSide(color: online ? AzColors.emerald : AzColors.saffron, width: 1.5),
-                            shape: const StadiumBorder(),
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
-                            minimumSize: const Size(0, 44),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      if (online) ...[
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => startInstantLiveChat(context, a),
+                            icon: const Icon(Icons.chat_rounded, size: 17),
+                            label: Text(
+                              'Live Chat ₹$rate/m',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AzColors.emerald,
+                              side: const BorderSide(color: AzColors.emerald, width: 1.5),
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+                              minimumSize: const Size(0, 44),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
+                        const SizedBox(width: 10),
+                      ],
                       Expanded(
                         child: SaffronGlowButton(
                           icon: Icons.event_available_rounded,
-                          label: _selectedSlot != null ? 'Book ($_selectedDay $_selectedSlot)' : 'Book Tomorrow',
+                          label: _selectedSlot != null
+                              ? 'Book ($_selectedDay $_selectedSlot)'
+                              : (online ? 'Book Call Slot' : 'Book Consultation'),
                           fontSize: 12.5,
                           padding: const EdgeInsets.symmetric(vertical: 13),
                           onTap: () => showBookConsultationSheet(

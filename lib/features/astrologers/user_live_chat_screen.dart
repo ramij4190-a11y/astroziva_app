@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/api_client.dart';
 import '../../core/glass_ui.dart';
+import '../../core/html_bridge_view.dart';
 import '../auth/login_screen.dart';
 import '../wallet/wallet_screen.dart';
 
@@ -268,45 +269,193 @@ class _UserLiveChatScreenState extends State<UserLiveChatScreen> {
     }
   }
 
+  void _playVoiceNote(String url, String durationLabel) {
+    final safeUrl = jsonEncode(url);
+    final html = '''
+<!DOCTYPE html>
+<html><body style="margin:0;padding:16px;font-family:sans-serif;background:#fff7ed;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+  <div style="font-weight:700;color:#ea580c;margin-bottom:10px;">Voice Note ($durationLabel)</div>
+  <audio controls autoplay style="width:100%;" src=$safeUrl></audio>
+</body></html>
+''';
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFFFF7ED),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => SizedBox(
+        height: 150,
+        child: HtmlBridgeView(
+          html: html,
+          baseUrl: _baseOrigin,
+          channelName: 'VoiceBridge',
+          backgroundColor: const Color(0xFFFFF7ED),
+          onMessage: (_) {},
+        ),
+      ),
+    );
+  }
+
   Widget _buildMessageBody(String raw, bool isMe) {
     final trimmed = raw.trim();
     final textColor = isMe ? Colors.white : AzColors.textPrimary;
+
+    // 1. Image / File Attachment: [media:{...}]
     if (trimmed.startsWith('[media:') && trimmed.endsWith(']')) {
       try {
         final m = jsonDecode(trimmed.substring(7, trimmed.length - 1));
-        if (m is Map && (m['type'] ?? 'image') == 'image') {
+        if (m is Map) {
           final url = _resolveMediaUrl((m['url'] ?? '').toString());
           final caption = (m['caption'] ?? '').toString().trim();
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              GestureDetector(
-                onTap: () => _openImageViewer(url),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Image.network(
-                    url,
-                    width: 210,
-                    height: 170,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
+          final type = (m['type'] ?? 'image').toString();
+          if (type == 'image') {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: () => _openImageViewer(url),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      url,
                       width: 210,
-                      height: 90,
-                      color: AzColors.surfaceWarm,
-                      child: const Center(child: Icon(Icons.broken_image_rounded, color: AzColors.saffron)),
+                      height: 170,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 210,
+                        height: 90,
+                        color: AzColors.surfaceWarm,
+                        child: const Center(child: Icon(Icons.broken_image_rounded, color: AzColors.saffron)),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              if (caption.isNotEmpty) ...[
-                const SizedBox(height: 6),
-                Text(caption, style: TextStyle(fontSize: 13.5, color: textColor)),
+                if (caption.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text(caption, style: TextStyle(fontSize: 13.5, color: textColor)),
+                ],
+                const SizedBox(height: 4),
+                Text('Tap photo to zoom', style: TextStyle(fontSize: 10, color: isMe ? Colors.white70 : AzColors.textMuted)),
               ],
-            ],
+            );
+          }
+          return GestureDetector(
+            onTap: () => launchTrustedUrl(context, url),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.attach_file_rounded, size: 18, color: textColor),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    (m['name'] ?? 'Open File').toString(),
+                    style: TextStyle(fontSize: 13, color: textColor, fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
+                  ),
+                ),
+              ],
+            ),
           );
         }
       } catch (_) {}
     }
+
+    // 2. Voice Note: [audio:/uploads/voice_notes/...webm|3]
+    if (trimmed.startsWith('[audio:') && trimmed.endsWith(']')) {
+      final inner = trimmed.substring(7, trimmed.length - 1);
+      final parts = inner.split('|');
+      final url = _resolveMediaUrl(parts.first);
+      final secs = parts.length > 1 ? int.tryParse(parts[1]) ?? 0 : 0;
+      final dur = '0:${secs.toString().padLeft(2, '0')}';
+      return GestureDetector(
+        onTap: () => _playVoiceNote(url, dur),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: isMe ? Colors.white : AzColors.saffron,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.play_arrow_rounded, color: isMe ? AzColors.saffron : Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Voice Note', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: textColor)),
+                Text('Tap to play • $dur', style: TextStyle(fontSize: 11, color: isMe ? Colors.white70 : AzColors.textSecondary)),
+              ],
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.mic_rounded, size: 16, color: isMe ? Colors.white70 : AzColors.saffron),
+          ],
+        ),
+      );
+    }
+
+    // 3. Recommended Product Card: [product:{...}]
+    if (trimmed.startsWith('[product:') && trimmed.endsWith(']')) {
+      try {
+        final p = jsonDecode(trimmed.substring(9, trimmed.length - 1));
+        if (p is Map) {
+          final title = (p['title'] ?? p['name'] ?? 'Sacred Remedy').toString();
+          final price = (p['price'] ?? '').toString();
+          final img = _resolveMediaUrl((p['image'] ?? '').toString());
+          final link = (p['url'] ?? p['product_url'] ?? '').toString();
+          return Container(
+            width: 220,
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AzColors.surfaceWarm,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AzColors.borderAccent),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if ((p['image'] ?? '').toString().isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      img,
+                      height: 110,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                const Text('RECOMMENDED REMEDY', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w800, color: AzColors.saffronDeep)),
+                const SizedBox(height: 2),
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: AzColors.textPrimary)),
+                if (price.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text('₹$price', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: AzColors.saffron)),
+                ],
+                if (link.startsWith('https://')) ...[
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AzColors.saffron,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: () => launchTrustedUrl(context, link),
+                      child: const Text('View Remedy', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }
+      } catch (_) {}
+    }
+
     return Text(raw, style: TextStyle(fontSize: 14, color: textColor, height: 1.35));
   }
 

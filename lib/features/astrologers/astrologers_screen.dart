@@ -27,11 +27,17 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
   }
 
   void _openConsultSheet(Map<String, dynamic> a, String mode) {
-    if (mode == 'Chat' && a['is_online'] == true) {
-      startInstantLiveChat(context, a);
+    if (mode == 'Chat') {
+      if (a['is_online'] == true) {
+        startInstantLiveChat(context, a);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Astrologer is offline for Live Chat. Please Book Consultation instead.')),
+        );
+      }
       return;
     }
-    showBookConsultationSheet(context, a, initialMode: mode == 'Call' ? 'Audio Call' : 'Chat');
+    showBookConsultationSheet(context, a, initialMode: 'Audio Call');
   }
 
   @override
@@ -187,24 +193,26 @@ class _AstrologersScreenState extends State<AstrologersScreen> {
                                   const SizedBox(height: 10),
                                   Row(
                                     children: [
-                                      Expanded(
-                                        child: OutlinedButton(
-                                          onPressed: () => _openConsultSheet(a, 'Chat'),
-                                          style: OutlinedButton.styleFrom(
-                                            foregroundColor: AzColors.saffron,
-                                            side: const BorderSide(color: AzColors.saffron),
-                                            shape: const StadiumBorder(),
-                                            padding: const EdgeInsets.symmetric(vertical: 9),
-                                            minimumSize: const Size(0, 36),
-                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      if (online) ...[
+                                        Expanded(
+                                          child: OutlinedButton(
+                                            onPressed: () => _openConsultSheet(a, 'Chat'),
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: AzColors.emerald,
+                                              side: const BorderSide(color: AzColors.emerald),
+                                              shape: const StadiumBorder(),
+                                              padding: const EdgeInsets.symmetric(vertical: 9),
+                                              minimumSize: const Size(0, 36),
+                                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                            ),
+                                            child: const Text('Live Chat', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                                           ),
-                                          child: const Text('Chat', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                                         ),
-                                      ),
-                                      const SizedBox(width: 8),
+                                        const SizedBox(width: 8),
+                                      ],
                                       Expanded(
                                         child: SaffronGlowButton(
-                                          label: 'Call',
+                                          label: online ? 'Book Call' : 'Book Consultation',
                                           fontSize: 12.5,
                                           padding: const EdgeInsets.symmetric(vertical: 9),
                                           onTap: () => _openConsultSheet(a, 'Call'),
